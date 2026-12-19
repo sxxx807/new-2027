@@ -1,0 +1,22 @@
+name: add-sheep-page
+on:
+  push:
+    paths:
+      - ".github/workflows/add-sheep-page.yml"
+permissions:
+  contents: write
+jobs:
+  add-page:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download page
+        run: curl -fsSL "https://raw.githubusercontent.com/zl303731755-boop/rain/sheep-2027/%E7%BE%8A%E5%B9%B4%E6%96%B0%E6%98%A5%E7%9B%9B%E5%85%B8.html" -o "羊年新春盛典.html" && ls -l "羊年新春盛典.html"
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          rm -f .github/workflows/add-sheep-page.yml
+          git add -A
+          git commit -m "添加羊年新春盛典互动页（2027 丁未羊年新春贺岁页）"
+          git push

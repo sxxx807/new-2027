@@ -1,0 +1,1427 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>羊年大吉 · 2027 新春盛典</title>
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@500;600;700;900&display=swap">
+<style>
+  :root{
+    --gold:#ffd88a; --gold-hi:#ffe9b8; --gold-deep:#e09a3a;
+    --ink:#120a08; --line:rgba(255,196,110,.26);
+    --serif:"Noto Serif SC","Songti SC","STSong","SimSun",serif;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;margin:0;background:#05030a;overflow:hidden;color:var(--gold-hi);
+    font-family:var(--serif);user-select:none;-webkit-user-select:none}
+  #app{position:fixed;inset:0;overflow:hidden}
+  #stage{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:none}
+  #stage.dragging{cursor:grabbing}
+
+  /* ===== 顶部章节导航 ===== */
+  .topbar{position:absolute;top:10px;left:0;right:0;display:flex;justify-content:center;pointer-events:none;z-index:10}
+  .chapters{pointer-events:auto;display:flex;align-items:center;gap:2px;padding:4px 5px;max-width:calc(100vw - 20px);
+    background:rgba(16,9,8,.62);border:1px solid rgba(255,200,120,.16);border-radius:999px;
+    backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+    box-shadow:0 6px 24px rgba(0,0,0,.45);overflow-x:auto;scrollbar-width:none}
+  .chapters::-webkit-scrollbar{display:none}
+  .chip{position:relative;flex:0 0 auto;border:0;background:transparent;color:rgba(255,224,170,.62);
+    font-family:var(--serif);font-size:13px;font-weight:600;letter-spacing:1px;padding:7px 13px 8px;border-radius:999px;
+    cursor:pointer;white-space:nowrap;transition:color .3s,background .3s,box-shadow .3s}
+  .chip .num{opacity:.8;margin-right:4px;font-weight:500}
+  .chip:hover{color:#ffe9c2}
+  .chip.active{color:#3a1c05;font-weight:900;
+    background:linear-gradient(180deg,#ffe4a4 0%,#f2b350 55%,#d48a28 100%);
+    box-shadow:0 0 18px rgba(255,180,80,.55),inset 0 1px 0 rgba(255,255,255,.5)}
+  .chip .pg{position:absolute;left:14%;bottom:2px;height:2px;width:0;border-radius:2px;background:#7a3d08;opacity:.75;pointer-events:none}
+  .badge{position:absolute;top:16px;right:18px;padding:7px 14px;border-radius:999px;font-size:12px;letter-spacing:1.5px;
+    color:#ffe0a6;background:rgba(16,9,8,.55);border:1px solid rgba(255,200,120,.16);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);white-space:nowrap}
+
+  /* ===== 底部控制栏 ===== */
+  .bottombar{position:absolute;left:16px;bottom:14px;display:flex;align-items:center;flex-wrap:wrap;gap:10px;z-index:10;max-width:calc(100vw - 32px)}
+  .controls{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:5px 6px;background:rgba(16,9,8,.62);
+    border:1px solid rgba(255,200,120,.18);border-radius:999px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+    box-shadow:0 6px 24px rgba(0,0,0,.45)}
+  .btn{display:inline-flex;align-items:center;gap:6px;border:1px solid rgba(255,196,110,.34);border-radius:999px;
+    padding:7px 13px;font-family:var(--serif);font-size:13px;font-weight:600;letter-spacing:1px;color:#ffe3b0;
+    background:linear-gradient(180deg,rgba(74,44,18,.72),rgba(30,15,7,.82));cursor:pointer;white-space:nowrap;
+    transition:transform .15s,box-shadow .25s,background .25s,color .25s,border-color .25s}
+  .btn:hover{border-color:rgba(255,220,150,.7);color:#fff2d4}
+  .btn:active{transform:scale(.96)}
+  .btn svg{width:14px;height:14px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+  .btn.on{background:linear-gradient(180deg,#ffe1a0 0%,#e6a03e 60%,#c27a20 100%);color:#3a1c05;font-weight:900;border-color:#ffe9bc;
+    box-shadow:0 0 16px rgba(255,180,80,.5)}
+  .hint{font-size:12px;letter-spacing:2px;color:rgba(255,224,175,.55);padding-left:4px;text-shadow:0 1px 4px #000}
+
+  /* ===== 定制弹窗 ===== */
+  .modal{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:16px;
+    background:rgba(4,2,8,.68);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);transition:opacity .28s}
+  .modal.hidden{opacity:0;pointer-events:none}
+  .card{width:min(540px,94vw);max-height:88vh;overflow:auto;padding:22px 24px 20px;border-radius:20px;color:#ffe9c8;
+    background:linear-gradient(160deg,rgba(52,29,18,.97),rgba(22,11,14,.98));border:1px solid rgba(255,200,120,.38);
+    box-shadow:0 24px 80px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,230,180,.18);transform:translateY(0);transition:transform .28s}
+  .modal.hidden .card{transform:translateY(14px)}
+  .card h3{margin:0 0 4px;font-size:20px;font-weight:900;letter-spacing:3px;color:#ffe2a4;text-shadow:0 0 16px rgba(255,150,60,.55)}
+  .card .sub{margin:0 0 16px;font-size:12px;letter-spacing:1px;color:rgba(255,220,170,.55)}
+  .field{margin-bottom:13px}
+  .field label{display:block;font-size:12.5px;letter-spacing:1.5px;color:rgba(255,220,170,.78);margin-bottom:6px}
+  .field input[type=text],.field textarea{width:100%;font-family:var(--serif);font-size:14.5px;color:#fff2dc;letter-spacing:1px;
+    background:rgba(0,0,0,.35);border:1px solid rgba(255,200,120,.26);border-radius:10px;padding:9px 12px;outline:none;resize:vertical;transition:border-color .2s}
+  .field input[type=text]:focus,.field textarea:focus{border-color:rgba(255,210,140,.8)}
+  .field textarea{min-height:92px;line-height:1.75}
+  .field .tip{font-size:11px;color:rgba(255,220,170,.45);margin-top:5px;letter-spacing:.5px}
+  .photo-row{display:flex;align-items:center;gap:12px}
+  .photo-prev{width:56px;height:56px;border-radius:50%;flex:0 0 auto;border:2px solid rgba(255,205,130,.7);
+    background:rgba(0,0,0,.35) center/cover no-repeat;display:flex;align-items:center;justify-content:center;color:rgba(255,220,170,.5);font-size:11px;letter-spacing:1px;overflow:hidden}
+  .photo-row input[type=file]{display:none}
+  .mini{border:1px solid rgba(255,196,110,.4);background:rgba(60,34,14,.6);color:#ffe3b0;border-radius:999px;padding:7px 14px;
+    font-family:var(--serif);font-size:12.5px;letter-spacing:1px;cursor:pointer;transition:border-color .2s}
+  .mini:hover{border-color:#ffd88a}
+  .card-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:18px;flex-wrap:wrap}
+  .foot-btns{display:flex;gap:10px;margin-left:auto}
+  .btn-gold{border:0;border-radius:999px;padding:9px 20px;font-family:var(--serif);font-size:13.5px;font-weight:900;letter-spacing:2px;color:#3a1c05;
+    background:linear-gradient(180deg,#ffe6ac,#e9a645 60%,#cc8328);cursor:pointer;box-shadow:0 0 18px rgba(255,170,70,.45)}
+  .btn-ghost{border:1px solid rgba(255,196,110,.4);border-radius:999px;padding:9px 18px;font-family:var(--serif);font-size:13.5px;letter-spacing:2px;
+    color:#ffe3b0;background:transparent;cursor:pointer}
+
+  #toast{position:fixed;top:64px;left:50%;transform:translate(-50%,-8px);padding:9px 20px;border-radius:999px;z-index:70;
+    font-size:13px;letter-spacing:2px;color:#ffe8b8;background:rgba(28,14,8,.9);border:1px solid rgba(255,200,120,.45);
+    box-shadow:0 8px 30px rgba(0,0,0,.5),0 0 20px rgba(255,160,60,.25);opacity:0;pointer-events:none;transition:opacity .3s,transform .3s;white-space:nowrap}
+  #toast.show{opacity:1;transform:translate(-50%,0)}
+
+  @media (max-width:720px){
+    .badge{display:none}
+    .chip{font-size:12px;padding:6px 10px 7px}
+    .bottombar{left:8px;bottom:8px;gap:6px}
+    .controls{gap:6px;padding:4px 5px;border-radius:18px}
+    .btn{font-size:12px;padding:6px 10px}
+    .hint{font-size:10.5px;letter-spacing:1px;width:100%;text-align:center;padding:0}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="stage"></canvas>
+
+  <!-- ===== 顶部：章节导航 + 当前幕标题 ===== -->
+  <div class="topbar">
+    <nav class="chapters" id="chapters" aria-label="章节导航"></nav>
+  </div>
+  <div class="badge" id="badge">第一章 · 星轨罗盘迈向 2027</div>
+
+  <!-- ===== 底部：控制栏 ===== -->
+  <div class="bottombar">
+    <div class="controls">
+      <button class="btn" id="btnReplay" title="从头播放">
+        <svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>重播盛典</button>
+      <button class="btn" id="btnPause" title="暂停 / 播放">
+        <svg viewBox="0 0 24 24" id="icoPause"><path d="M8 5v14M16 5v14"/></svg>
+        <svg viewBox="0 0 24 24" id="icoPlay" style="display:none"><path d="M7 4.5v15l12-7.5z"/></svg>
+        <span id="pauseLabel">暂停</span></button>
+      <button class="btn on" id="btnCine" title="电影运镜开关">
+        <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M7.5 5v14M16.5 5v14M3 9.5h4.5M3 14.5h4.5M16.5 9.5H21M16.5 14.5H21"/></svg>电影运镜</button>
+      <button class="btn" id="btnMusic" title="背景仙乐开关">
+        <svg viewBox="0 0 24 24"><path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.6"/><circle cx="17.5" cy="16" r="2.6"/></svg>
+        <span id="musicLabel">开启仙乐</span></button>
+      <button class="btn" id="btnCustom" title="定制文字与照片">
+        <svg viewBox="0 0 24 24"><path d="M4 20l1-4L15.5 5.5a2.1 2.1 0 0 1 3 3L8 19l-4 1z"/><path d="M13.5 7.5l3 3"/></svg>定制文字与照片</button>
+      <button class="btn" id="btnFull" title="全屏">
+        <svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>全屏</button>
+    </div>
+    <div class="hint">拖拽环视 · 单击放烟花 · 双击放天灯</div>
+  </div>
+
+  <!-- ===== 定制文字与照片 弹窗 ===== -->
+  <div class="modal hidden" id="modal">
+    <div class="card" role="dialog" aria-modal="true" aria-label="定制文字与照片">
+      <h3>定制文字与照片</h3>
+      <p class="sub">写下你的新年心意，上传一张照片，专属祝福即刻生效</p>
+      <div class="field">
+        <label for="inTitle">主题大字（建议 4 个字）</label>
+        <input type="text" id="inTitle" maxlength="8" placeholder="新年大吉">
+      </div>
+      <div class="field">
+        <label for="inSub">副标题 / 新年寄语</label>
+        <input type="text" id="inSub" maxlength="28" placeholder="丙午辞岁 · 丁未迎春 · 万象更新">
+      </div>
+      <div class="field">
+        <label for="inWords">第三章祝福短句（每行一句，最多 12 句）</label>
+        <textarea id="inWords" placeholder="留空则使用默认祝福语"></textarea>
+        <div class="tip">这些短句会像星光一样环绕在 “2027 · 好运常在” 四周</div>
+      </div>
+      <div class="field">
+        <label for="inSign">落款 / 署名（选填）</label>
+        <input type="text" id="inSign" maxlength="20" placeholder="例：—— 爱你的家人">
+      </div>
+      <div class="field">
+        <label>专属照片（选填，展示在第四章鎏金主题字旁）</label>
+        <div class="photo-row">
+          <div class="photo-prev" id="photoPrev">无</div>
+          <input type="file" id="inPhoto" accept="image/*">
+          <button class="mini" id="btnPickPhoto" type="button">选择照片</button>
+          <button class="mini" id="btnClearPhoto" type="button">移除照片</button>
+        </div>
+      </div>
+      <div class="card-foot">
+        <button class="mini" id="btnResetCustom" type="button">恢复默认文案</button>
+        <div class="foot-btns">
+          <button class="btn-ghost" id="btnCancel" type="button">取消</button>
+          <button class="btn-gold" id="btnSave" type="button">保存并预览</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+</div>
+
+<script>
+(() => {
+'use strict';
+/* =========================================================================
+   羊年新春盛典 · 单文件 Canvas 2D 互动贺岁页
+   六幕：星轨罗盘 → 祥云瑞羊 → 万福星河 → 鎏金主题字 → 华彩烟花 → 璀璨天灯
+   ========================================================================= */
+
+/* ---------------------------- 基础工具 ---------------------------- */
+const TAU = Math.PI * 2;
+const $ = s => document.querySelector(s);
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const lerp = (a, b, t) => a + (b - a) * t;
+const rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a);
+const smooth = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
+const eIO = t => { t = clamp(t, 0, 1); return 0.5 - 0.5 * Math.cos(Math.PI * t); };
+const eO2 = t => { t = clamp(t, 0, 1); return 1 - (1 - t) * (1 - t); };
+const eO3 = t => { t = clamp(t, 0, 1); return 1 - Math.pow(1 - t, 3); };
+const eI2 = t => { t = clamp(t, 0, 1); return t * t; };
+const eIB = t => { const c = 1.70158, c3 = c + 1; t = clamp(t, 0, 1); return 1 + c3 * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };
+const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`; };
+const shuffle = arr => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const pick = arr => arr[(Math.random() * arr.length) | 0];
+
+/* 色板 */
+const C = {
+  cream: '#fff1d0', ivory: '#fff6e2', white: '#ffffff', gold: '#ffd27a', goldHi: '#ffe9a8', amber: '#ffb65c',
+  orange: '#ff9a45', red: '#ff6a4a', rose: '#ff7f9e', pink: '#ff9ec7', violet: '#b48cff', purple: '#a56bff',
+  blue: '#8fc8ff', ice: '#aee6ff', cyan: '#5ef0e0', teal: '#3ddad7', silver: '#c9d8ff', yellow: '#ffe680'
+};
+const SERIF = '"Noto Serif SC","Songti SC","STSong","SimSun",serif';
+const SANS = '"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif';
+
+/* ---------------------------- 全局尺寸 / 舞台 ---------------------------- */
+const stage = $('#stage');
+const ctx = stage.getContext('2d');
+let W = 0, H = 0, DPR = 1, CX = 0, CY = 0, SC = 1, PORTRAIT = false;
+
+function computeLayout() {
+  PORTRAIT = W < H * 0.92;
+  if (PORTRAIT) SC = clamp(Math.min(W / 620, H / 1150), 0.42, 1.05) * 0.98;
+  else SC = clamp(Math.min(W / 1280, H / 720), 0.6, 1.5);
+  CX = W / 2; CY = H / 2;
+}
+
+/* ---------------------------- 精灵（点 / 光晕） ---------------------------- */
+const dotCache = {}, glowCache = {};
+function getDot(c) {
+  if (dotCache[c]) return dotCache[c];
+  const s = 32, cv = document.createElement('canvas'); cv.width = cv.height = s;
+  const g = cv.getContext('2d'), gr = g.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
+  gr.addColorStop(0, 'rgba(255,255,255,0.98)');
+  gr.addColorStop(0.22, rgba(c, 0.95));
+  gr.addColorStop(0.55, rgba(c, 0.42));
+  gr.addColorStop(1, rgba(c, 0));
+  g.fillStyle = gr; g.fillRect(0, 0, s, s);
+  return dotCache[c] = cv;
+}
+function getGlow(c) {
+  if (glowCache[c]) return glowCache[c];
+  const s = 128, cv = document.createElement('canvas'); cv.width = cv.height = s;
+  const g = cv.getContext('2d'), gr = g.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
+  gr.addColorStop(0, rgba(c, 0.85));
+  gr.addColorStop(0.35, rgba(c, 0.38));
+  gr.addColorStop(0.7, rgba(c, 0.1));
+  gr.addColorStop(1, rgba(c, 0));
+  g.fillStyle = gr; g.fillRect(0, 0, s, s);
+  return glowCache[c] = cv;
+}
+/* 画发光粒子（须在 lighter 合成模式下） */
+function drawDot(x, y, c, s, alpha) {
+  if (alpha <= 0.012) return;
+  ctx.globalAlpha = alpha > 1 ? 1 : alpha;
+  const d = s * 2.6;
+  ctx.drawImage(getDot(c), x - d / 2, y - d / 2, d, d);
+}
+/* 画柔和光晕 */
+function blob(x, y, r, c, alpha) {
+  if (alpha <= 0.008 || r <= 0.5) return;
+  ctx.globalAlpha = alpha > 1 ? 1 : alpha;
+  ctx.drawImage(getGlow(c), x - r, y - r, r * 2, r * 2);
+}
+/* 四角星芒 */
+function star4(x, y, r, c, alpha, rot = 0) {
+  if (alpha <= 0.01) return;
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.globalAlpha = Math.min(1, alpha);
+  ctx.fillStyle = c; ctx.beginPath();
+  for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, rr = i % 2 === 0 ? r : r * 0.26; ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); }
+  ctx.closePath(); ctx.fill(); ctx.restore();
+}
+
+/* ---------------------------- 形状采样（粒子轮廓） ---------------------------- */
+function rr(g, x, y, w, h, r) {
+  r = Math.min(r, w / 2, h / 2);
+  g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r);
+  g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); g.fill();
+}
+function sampleShape(drawFn, cw, ch, step, ox, oy, div) {
+  const cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
+  const g = cv.getContext('2d'); g.fillStyle = '#fff'; drawFn(g);
+  const d = g.getImageData(0, 0, cw, ch).data, pts = [];
+  for (let y = 0; y < ch; y += step) for (let x = 0; x < cw; x += step) if (d[(y * cw + x) * 4 + 3] > 128) pts.push([(x - ox) / div, (y - oy) / div]);
+  return pts;
+}
+/* —— 瑞羊侧面轮廓（面朝右：蓬松云朵身 + 卷角 + 垂耳 + 四条小短腿） —— */
+function drawSheepShape(g) {
+  /* 身体：云朵状大绒团 */
+  g.beginPath(); g.ellipse(168, 200, 106, 74, 0, 0, TAU); g.fill();
+  for (let i = 0; i < 16; i++) { const a = i / 16 * TAU; g.beginPath(); g.arc(168 + Math.cos(a) * 94, 200 + Math.sin(a) * 62, 26 + ((i * 5) % 3) * 7, 0, TAU); g.fill(); }
+  /* 尾巴 */
+  g.beginPath(); g.arc(52, 178, 26, 0, TAU); g.arc(68, 162, 20, 0, TAU); g.fill();
+  /* 腿（四条小短腿，留出清晰间隙） */
+  rr(g, 118, 262, 21, 96, 10); rr(g, 156, 268, 21, 84, 10); rr(g, 250, 262, 21, 96, 10); rr(g, 290, 266, 21, 88, 10);
+  /* 颈部衔接 */
+  g.beginPath(); g.ellipse(280, 176, 26, 36, 0, 0, TAU); g.fill();
+  /* 头部与口鼻 */
+  g.beginPath(); g.arc(332, 152, 48, 0, TAU); g.fill();
+  g.beginPath(); g.ellipse(372, 176, 28, 21, 0, 0, TAU); g.fill();
+  /* 头顶绒毛 */
+  g.beginPath(); g.arc(344, 108, 20, 0, TAU); g.arc(362, 100, 18, 0, TAU); g.fill();
+  /* 垂耳（向后下方耷拉） */
+  g.save(); g.translate(276, 130); g.rotate(-0.6); g.beginPath(); g.ellipse(0, 0, 31, 11.5, 0, 0, TAU); g.fill(); g.restore();
+  /* 卷角（盘羊角，顶在头上） */
+  g.strokeStyle = '#fff'; g.lineCap = 'round'; g.lineWidth = 13;
+  g.beginPath(); g.arc(316, 102, 20, 0.35, 0.35 + TAU * 0.9); g.stroke();
+}
+/* —— 祥云轮廓 —— */
+function drawCloudShape(g) {
+  g.beginPath(); g.ellipse(110, 64, 92, 34, 0, 0, TAU); g.fill();
+  [[46, 48, 30], [86, 34, 36], [134, 36, 34], [174, 50, 28], [62, 84, 16], [124, 86, 18]].forEach(c => { g.beginPath(); g.arc(c[0], c[1], c[2], 0, TAU); g.fill(); });
+  g.beginPath(); g.ellipse(196, 68, 26, 12, 0, 0, TAU); g.ellipse(222, 70, 16, 8, 0, 0, TAU); g.ellipse(240, 66, 9, 5, 0, 0, TAU); g.fill();
+}
+/* —— 宫灯轮廓 —— */
+function drawLanternShape(g) {
+  g.beginPath(); g.ellipse(110, 120, 56, 62, 0, 0, TAU); g.fill();
+  rr(g, 84, 42, 52, 16, 7); rr(g, 86, 178, 48, 14, 6);
+  g.beginPath(); g.arc(110, 32, 10, 0, TAU); g.arc(110, 198, 8, 0, TAU); g.fill();
+  rr(g, 100, 204, 4.5, 56, 2.2); rr(g, 107.8, 204, 4.5, 72, 2.2); rr(g, 115.5, 204, 4.5, 56, 2.2);
+}
+const SHAPES = {};
+function getSheepPts() {
+  if (SHAPES.sheep) return SHAPES.sheep;
+  const raw = sampleShape(drawSheepShape, 480, 420, 4, 224, 213, 205);
+  /* 四条腿的采样矩形（画布像素→归一化）：[x0,x1,y0,y1]；hx/hy 为腿根枢轴（略藏进肚子，摆腿时不露缝） */
+  const LEGS = [[116, 141, 258, 360], [154, 179, 264, 354], [248, 273, 258, 360], [288, 313, 262, 356]].map(L => ({
+    x0: (L[0] - 224) / 205, x1: (L[1] - 224) / 205, y0: (L[2] - 213) / 205, y1: (L[3] - 213) / 205,
+    hx: ((L[0] + L[1]) / 2 - 224) / 205, hy: (L[2] - 213) / 205 - 0.055
+  }));
+  /* zone：0 身体 / 1 头部卷角（更亮） / 2 四肢（略暖）；leg：0..3 腿编号（-1 非腿）；hx/hy 腿根枢轴 */
+  SHAPES.sheep = raw.map(p => {
+    let leg = -1;
+    for (let i = 0; i < 4; i++) { const L = LEGS[i]; if (p[0] >= L.x0 && p[0] <= L.x1 && p[1] >= L.y0 && p[1] <= L.y1) { leg = i; break; } }
+    return [p[0], p[1], p[0] > 0.30 && p[1] < 0.16 ? 1 : (p[1] > 0.34 ? 2 : 0), leg, leg >= 0 ? LEGS[leg].hx : 0, leg >= 0 ? LEGS[leg].hy : 0];
+  });
+  return SHAPES.sheep;
+}
+function getCloudPts() { return SHAPES.cloud || (SHAPES.cloud = sampleShape(drawCloudShape, 264, 140, 3, 110, 66, 100)); }
+function getLanternPts() {
+  if (SHAPES.lantern) return SHAPES.lantern;
+  const raw = sampleShape(drawLanternShape, 220, 300, 3, 110, 120, 145);
+  SHAPES.lantern = shuffle(raw).slice(0, 430).map((p, i) => {
+    const ny = p[1];
+    let kind = 1;                                   // 0 灯身 / 1 鎏金 / 2 亮芯
+    if (Math.abs(ny) < 0.56 && Math.abs(p[0]) < 0.30) kind = 0;
+    const col = kind === 1 ? C.gold : kind === 2 ? C.ivory : (i % 3 === 0 ? '#ff7a45' : i % 3 === 1 ? '#ff9a45' : '#ffb45c');
+    return { nx: p[0], ny, k: kind, col: kind === 2 ? C.ivory : col, ph: rnd(TAU), sp: rnd(0.8, 2.2), s: rnd(0.8, 1.7) };
+  });
+  return SHAPES.lantern;
+}
+
+/* ---------------------------- 背景（星云 + 光柱 + 暗角） ---------------------------- */
+let bgCv = null, bgPad = 70;
+function buildBg() {
+  const w = W + bgPad * 2, h = H + bgPad * 2;
+  bgCv = document.createElement('canvas'); bgCv.width = Math.round(w); bgCv.height = Math.round(h);
+  const g = bgCv.getContext('2d'); g.translate(bgPad, bgPad);
+  g.fillStyle = '#06030b'; g.fillRect(-bgPad, -bgPad, w, h);
+  const M = Math.max(W, H);
+  const rad = (x, y, r, stops) => { const gr = g.createRadialGradient(x, y, 0, x, y, r); stops.forEach(s => gr.addColorStop(s[0], s[1])); g.fillStyle = gr; g.fillRect(-bgPad, -bgPad, w, h); };
+  rad(W * 0.40, H * 0.42, M * 0.60, [[0, 'rgba(128,22,48,0.60)'], [0.45, 'rgba(96,16,42,0.34)'], [1, 'rgba(0,0,0,0)']]);
+  rad(W * 0.68, H * 0.30, M * 0.48, [[0, 'rgba(176,56,34,0.40)'], [0.5, 'rgba(120,30,30,0.16)'], [1, 'rgba(0,0,0,0)']]);
+  rad(W * 0.12, H * 0.64, M * 0.52, [[0, 'rgba(24,36,98,0.55)'], [0.5, 'rgba(18,26,70,0.22)'], [1, 'rgba(0,0,0,0)']]);
+  rad(W * 0.88, H * 0.74, M * 0.44, [[0, 'rgba(34,22,86,0.42)'], [1, 'rgba(0,0,0,0)']]);
+  rad(W * 0.52, H * 0.55, M * 0.36, [[0, 'rgba(104,18,44,0.34)'], [1, 'rgba(0,0,0,0)']]);
+  /* 顶部两道天光 */
+  const beam = (fx, fw, rgb, a) => {
+    const tmp = document.createElement('canvas'); tmp.width = Math.round(w); tmp.height = Math.round(h);
+    const t = tmp.getContext('2d'); t.translate(bgPad, bgPad);
+    const x = W * fx, bw = W * fw;
+    const gh = t.createLinearGradient(x - bw / 2, 0, x + bw / 2, 0);
+    gh.addColorStop(0, `rgba(${rgb},0)`); gh.addColorStop(0.5, `rgba(${rgb},${a})`); gh.addColorStop(1, `rgba(${rgb},0)`);
+    t.fillStyle = gh; t.fillRect(x - bw / 2, -bgPad, bw, h);
+    t.globalCompositeOperation = 'destination-in';
+    const gv = t.createLinearGradient(0, 0, 0, H * 0.68);
+    gv.addColorStop(0, 'rgba(0,0,0,0.95)'); gv.addColorStop(0.55, 'rgba(0,0,0,0.45)'); gv.addColorStop(1, 'rgba(0,0,0,0)');
+    t.fillStyle = gv; t.fillRect(-bgPad, -bgPad, w, h);
+    g.drawImage(tmp, -bgPad, -bgPad);
+  };
+  beam(0.425, 0.085, '255,176,92', 0.20);
+  beam(0.578, 0.07, '130,160,255', 0.13);
+  /* 底部与四周暗角 */
+  const gv = g.createLinearGradient(0, H * 0.62, 0, H); gv.addColorStop(0, 'rgba(0,0,0,0)'); gv.addColorStop(1, 'rgba(0,0,0,0.62)');
+  g.fillStyle = gv; g.fillRect(-bgPad, H * 0.62, w, H * 0.38 + bgPad);
+  const gv2 = g.createLinearGradient(0, 0, 0, H * 0.16); gv2.addColorStop(0, 'rgba(0,0,0,0.5)'); gv2.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = gv2; g.fillRect(-bgPad, -bgPad, w, H * 0.16 + bgPad);
+  const rg = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.38, W / 2, H / 2, Math.max(W, H) * 0.72);
+  rg.addColorStop(0, 'rgba(0,0,0,0)'); rg.addColorStop(1, 'rgba(0,0,0,0.55)');
+  g.fillStyle = rg; g.fillRect(-bgPad, -bgPad, w, h);
+}
+
+/* ---------------------------- 星空 / 罗盘环 ---------------------------- */
+let stars = [], bokeh = [];
+function buildStars() {
+  const sc = [C.white, C.white, C.white, C.gold, C.gold, C.cream, C.pink, C.cyan, C.blue, C.violet, C.amber];
+  stars = []; for (let i = 0; i < 240; i++) stars.push({ x: rnd(-0.04, 1.04), y: rnd(-0.04, 1.04), c: pick(sc), s: rnd(0.55, 2.1) * (Math.random() < 0.07 ? 1.8 : 1), a: rnd(0.32, 0.95), ph: rnd(TAU), sp: rnd(0.5, 2.1), d: rnd(0.55, 1) });
+  const bc = [C.cyan, C.cyan, C.gold, C.pink, C.blue, C.amber];
+  bokeh = []; for (let i = 0; i < 13; i++) bokeh.push({ x: rnd(0.03, 0.97), y: rnd(0.06, 0.94), c: pick(bc), r: rnd(9, 24), a: rnd(0.22, 0.5), ph: rnd(TAU), sp: rnd(0.4, 1.1) });
+}
+function drawRings() {
+  const base = Math.min(W * 0.34, H * 0.62), cx = CX, cy = H * 0.47;
+  ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineWidth = Math.max(1, SC * 0.9);
+  const rr = [0.42, 0.64, 0.88, 1.14, 1.38];
+  rr.forEach((k, i) => {
+    ctx.beginPath(); ctx.arc(cx, cy, base * k * (1 + Math.sin(simTime * 0.22 + i * 1.3) * 0.005), 0, TAU);
+    ctx.strokeStyle = `rgba(255,208,140,${0.125 - i * 0.014})`; ctx.stroke();
+  });
+  ctx.beginPath(); ctx.arc(cx, cy, base * 0.64, simTime * 0.05, simTime * 0.05 + 0.8); ctx.strokeStyle = 'rgba(255,215,150,0.28)'; ctx.stroke();
+  ctx.beginPath(); ctx.arc(cx, cy, base * 0.88, -simTime * 0.04 + 2.3, -simTime * 0.04 + 3.5); ctx.strokeStyle = 'rgba(255,215,150,0.22)'; ctx.stroke();
+  ctx.beginPath(); ctx.arc(cx, cy, base * 1.14, simTime * 0.03 + 4.1, simTime * 0.03 + 4.7); ctx.strokeStyle = 'rgba(255,215,150,0.18)'; ctx.stroke();
+  ctx.restore();
+}
+
+/* ---------------------------- 文字绘制辅助 ---------------------------- */
+function drawSpaced(text, x, y, spacing, align = 'center') {
+  const chars = [...text], ws = chars.map(c => ctx.measureText(c).width);
+  const total = ws.reduce((a, b) => a + b, 0) + spacing * (chars.length - 1);
+  let px = align === 'center' ? x - total / 2 : x;
+  ctx.textAlign = 'left';
+  for (let i = 0; i < chars.length; i++) { ctx.fillText(chars[i], px, y); px += ws[i] + spacing; }
+}
+function goldText(text, x, y, size, opt = {}) {
+  const a = opt.alpha ?? 1; if (a <= 0.012) return;
+  ctx.save(); ctx.globalAlpha = Math.min(1, a);
+  ctx.font = `${opt.weight || 900} ${size}px ${opt.font || SERIF}`; ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
+  const g = ctx.createLinearGradient(0, y - size * 0.56, 0, y + size * 0.56);
+  const stops = opt.dim ? [[0, '#ffeec8'], [0.5, '#ffd88f'], [1, '#d79a4a']] : [[0, '#fffbe9'], [0.3, '#ffe9a2'], [0.56, '#ffc955'], [0.8, '#f2a83a'], [1, '#d08524']];
+  stops.forEach(s => g.addColorStop(s[0], s[1]));
+  ctx.fillStyle = g; ctx.shadowColor = opt.shadow || 'rgba(255,138,44,0.85)'; ctx.shadowBlur = size * (opt.blur ?? 0.42); ctx.shadowOffsetY = 0;
+  if (opt.spacing) drawSpaced(text, x, y, opt.spacing, 'center'); else ctx.fillText(text, x, y);
+  ctx.restore();
+}
+
+/* ---------------------------- 星尘 / 火星 通用特效 ---------------------------- */
+const trail = [];   // 第一幕羊蹄星尘
+const sparks = [];  // 通用爆发火星
+
+/* =========================================================================
+   第一幕 · 星轨罗盘迈向 2027
+   ========================================================================= */
+const GAIT_OFF = [Math.PI + 0.35, Math.PI - 0.35, 0.35, -0.35];  // 奔跑步态相位：后腿一对 / 前腿一对交替迈步
+const GAIT_AMP = 0.21;   // 蹄子前后迈步幅度（归一化，×羊身尺度）
+const GAIT_ROT = 0.30;   // 腿随迈步前后倾角（弧度）
+const GAIT_LIFT = 0.17;  // 迈步时抬蹄高度（归一化）
+const CH1 = {
+  dur: 4.9,
+  pts: [], burst: false, ringT: -1, flashT: -1,
+  reset() { this.pts = shuffle(getSheepPts()).slice(0, 2150).map(p => { const r = Math.random(); const c = p[2] === 1 ? (r < 0.55 ? C.ivory : r < 0.85 ? C.cream : C.gold) : p[2] === 2 ? (r < 0.55 ? C.cream : r < 0.85 ? C.gold : C.amber) : (r < 0.58 ? C.cream : r < 0.84 ? C.gold : C.amber); return { nx: p[0], ny: p[1], c, s: rnd(0.85, 1.9), ph: rnd(TAU), sp: rnd(0.8, 2.3), a: rnd(0.75, 1), leg: p[3], hx: p[4], hy: p[5] }; }); this.burst = false; this.ringT = -1; this.flashT = -1; trail.length = 0; },
+  geo() { return PORTRAIT ? { R: W * 0.98, acy: H * 0.44 + W * 0.98 } : { R: H * 0.74, acy: H * 1.205 }; },
+  arc(th) { const { R, acy } = this.geo(); return [CX + R * Math.sin(th), acy - R * Math.cos(th)]; },
+  span() { return PORTRAIT ? { a: -0.55, b: 0.5 } : { a: -0.82, b: 0.74 }; },
+  sheepTheta(t) { const w = clamp((t - 0.3) / 3.55, 0, 1), sp = this.span(); return lerp(sp.a, sp.b, eIO(w)); },
+  update(dt) {
+    const th = this.sheepTheta(chapterTime), [sx, sy] = this.arc(th);
+    const walking = chapterTime > 0.35 && chapterTime < 3.9;
+    if (walking) {
+      for (let i = 0; i < 3; i++) trail.push({ x: sx + rnd(-26, 26) * SC, y: sy - rnd(4, 16) * SC, vx: rnd(-14, 6) * SC, vy: rnd(-26, -6) * SC, life: rnd(0.5, 1.15), max: 1.15, c: Math.random() < 0.5 ? C.gold : (Math.random() < 0.5 ? C.amber : C.cream), s: rnd(0.8, 1.8) * SC });
+    }
+    for (let i = trail.length - 1; i >= 0; i--) { const p = trail[i]; p.life -= dt; if (p.life <= 0) { trail.splice(i, 1); continue; } p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 26 * SC * dt; }
+    for (let i = sparks.length - 1; i >= 0; i--) { const p = sparks[i]; p.life -= dt; if (p.life <= 0) { sparks.splice(i, 1); continue; } p.x += p.vx * dt; p.y += p.vy * dt; p.vy += p.g * dt; p.vx *= (1 - 0.9 * dt); }
+  },
+  render(t) {
+    const { R, acy } = this.geo();
+    /* —— 星轨弧线 —— */
+    ctx.save(); ctx.lineCap = 'round'; ctx.globalCompositeOperation = 'lighter';
+    const arcStroke = (rad, a0, a1, style, lw) => { ctx.beginPath(); ctx.arc(CX, acy, rad, Math.PI / 2 - a1, Math.PI / 2 - a0); ctx.strokeStyle = style; ctx.lineWidth = lw; ctx.stroke(); };
+    arcStroke(R, -1.0, 1.0, 'rgba(255,210,130,0.62)', 1.7 * Math.max(0.8, SC));
+    arcStroke(R - 20 * SC, -0.9, 0.9, 'rgba(255,205,130,0.34)', 1.1 * SC);
+    arcStroke(R - 42 * SC, -0.62, 0.62, 'rgba(255,205,130,0.26)', 1.0 * SC);
+    arcStroke(R - 150 * SC, -0.55, 0.55, 'rgba(255,205,130,0.13)', 1.0 * SC);
+    /* 刻度 */
+    for (let i = -46; i <= 46; i++) {
+      const th = i * 0.0216, long = i % 6 === 0, len = (long ? 24 : 12) * SC;
+      const [x0, y0] = this.arc(th), r1 = R - len, x1 = CX + r1 * Math.sin(th), y1 = acy - r1 * Math.cos(th);
+      ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1);
+      ctx.strokeStyle = `rgba(255,214,140,${long ? 0.82 : 0.42})`; ctx.lineWidth = (long ? 1.7 : 1) * Math.max(0.8, SC); ctx.stroke();
+    }
+    /* 两端罗盘辐线 */
+    [-1.0, 1.0].forEach(s => {
+      const [x0, y0] = this.arc(s * 1.035), r1 = R - 180 * SC, x1 = CX + r1 * Math.sin(s * 1.035), y1 = acy - r1 * Math.cos(s * 1.035);
+      ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.strokeStyle = 'rgba(255,210,140,0.28)'; ctx.lineWidth = 1; ctx.stroke();
+      const [ax0, ay0] = this.arc(s * 0.90), [ax1, ay1] = this.arc(s * 1.0);
+      ctx.beginPath(); ctx.moveTo(ax1, ay1); ctx.lineTo(ax0 + (ax1 - ax0) * 0.2, ay0 + (ay1 - ay0) * 0.2); ctx.strokeStyle = 'rgba(255,210,140,0.2)'; ctx.stroke();
+    });
+    ctx.restore();
+
+    /* —— 年份刻度 —— */
+    const drawYear = (txt, th, alpha, main, sub) => {
+      const [x, y] = this.arc(th), rk = R - 66 * SC;
+      const px = CX + rk * Math.sin(th), py = acy - rk * Math.cos(th);
+      ctx.save(); ctx.translate(px, py); ctx.rotate(th); ctx.globalCompositeOperation = 'lighter';
+      goldText(txt, 0, 0, 44 * SC, { alpha: alpha, dim: !main, blur: main ? 0.42 : 0.3, weight: 900 });
+      ctx.globalAlpha = alpha * 0.85; ctx.fillStyle = main ? '#ffe6ae' : 'rgba(255,225,175,0.7)';
+      ctx.font = `600 ${13.5 * SC}px ${SERIF}`; ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
+      if (main) { ctx.save(); ctx.translate(0, 0); ctx.rotate(0); ctx.fillText(sub, 0, 38 * SC); ctx.restore(); } else ctx.fillText(sub, 0, 38 * SC);
+      ctx.restore();
+    };
+    const y26 = PORTRAIT ? -0.31 : -0.44, y27 = PORTRAIT ? 0.31 : 0.46;
+    drawYear('2026', y26, 0.78, false, '丙午马年');
+    const pulse = 0.9 + 0.1 * Math.sin(simTime * 3.2);
+    drawYear('2027', y27, smooth((t - 0.2) / 0.6) * pulse, true, '丁未羊年');
+    /* 2027 旁的小星芒 */
+    { const [sx, sy] = this.arc(y27); const a = smooth((t - 0.5) / 0.6); star4(sx + 70 * SC, sy + 80 * SC, 7 * SC, C.goldHi, a * (0.6 + 0.4 * Math.sin(simTime * 4)), simTime * 0.6); }
+
+    /* —— 羊蹄星尘 —— */
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    for (const p of trail) { const k = p.life / p.max; drawDot(p.x, p.y, p.c, p.s * (0.55 + 0.6 * k), 0.75 * k); }
+    ctx.restore();
+
+    /* —— 粒子瑞羊（沿星轨奔跑：四条腿随行程交替迈步） —— */
+    const th = this.sheepTheta(t), [sx, sy] = this.arc(th);
+    const S = (PORTRAIT ? 124 : 94) * SC, sp = this.span();
+    const prog = clamp((th - sp.a) / (sp.b - sp.a), 0, 1);
+    const gait = prog * TAU * 4.4;                          // 步态相位跟着行程走：跑得快腿迈得快，到站自然收步
+    const run = smooth(clamp((t - 0.26) / 0.3, 0, 1)) * smooth(clamp((3.88 - t) / 0.3, 0, 1));
+    const rot = th * 0.3 + 0.055 * run + Math.sin(gait) * 0.045 * run;   // 奔跑时身体前倾并随步伐轻微起伏俯仰
+    const bob = (-Math.abs(Math.sin(gait)) * 5.2 * run + Math.sin(simTime * 2.2) * 0.9) * SC;
+    const cx0 = sx - Math.sin(rot) * 8 * SC, cy0 = sy - S * 0.63 + bob;
+    ctx.save(); ctx.translate(cx0, cy0); ctx.rotate(rot); ctx.globalCompositeOperation = 'lighter';
+    blob(0, 4 * SC, S * 1.9, C.amber, 0.3);
+    for (const p of this.pts) {
+      let lx = p.nx, ly = p.ny;
+      if (p.leg >= 0 && run > 0.002) {
+        /* 奔跑迈步：腿根不动、越往蹄子摆幅越大（像膝踝在弯）；蹬地时蹄贴地往后推，迈步时抬蹄往前送 */
+        const g = gait + GAIT_OFF[p.leg], sn = Math.sin(g), cn = Math.cos(g);
+        const lf = clamp((ly - p.hy) / (0.70 - p.hy), 0, 1);  // 0 = 腿根，1 = 蹄尖
+        const bend = smooth(lf);
+        const d = GAIT_ROT * sn * run * (0.3 + 0.7 * bend);   // 正 = 向后蹬，负 = 向前送
+        const cs = 1 - d * d * 0.5, sd = d * (1 - d * d / 6);
+        const vx = lx - p.hx, vy = ly - p.hy;
+        const lift = (cn < 0 ? -cn : 0) * GAIT_LIFT * run * bend;
+        lx = p.hx + vx * cs - vy * sd - GAIT_AMP * sn * run * bend;
+        ly = p.hy + vx * sd + vy * cs - lift;
+      }
+      const jx = Math.sin(simTime * p.sp + p.ph) * 1.5 * SC, jy = Math.cos(simTime * p.sp * 0.9 + p.ph) * 1.5 * SC;
+      drawDot(lx * S + jx, ly * S + jy, p.c, p.s * SC, p.a * (0.62 + 0.38 * Math.sin(simTime * p.sp * 1.7 + p.ph)));
+    }
+    ctx.restore();
+
+    /* —— 抵达 2027 的绽放 —— */
+    if (t > 3.9) {
+      const bt = t - 3.9, [ex, ey] = this.arc(this.span().b);
+      if (!this.burst) {
+        this.burst = true; this.ringT = bt;
+        for (let i = 0; i < 120; i++) { const a = rnd(TAU), v = rnd(40, 330) * SC; sparks.push({ x: ex, y: ey - 40 * SC, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 40 * SC, g: 160 * SC, life: rnd(0.6, 1.35), max: 1.35, c: pick([C.gold, C.goldHi, C.cream, C.amber, C.rose]), s: rnd(1, 2.4) * SC }); }
+      }
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      blob(ex, ey - 40 * SC, (70 + 240 * eO3(bt / 0.8)) * SC, C.gold, Math.max(0, 0.85 - bt * 1.2));
+      blob(ex, ey - 40 * SC, (36 + 120 * eO3(bt / 0.6)) * SC, C.ivory, Math.max(0, 0.95 - bt * 1.5));
+      const rr2 = (30 + 240 * eO3(bt / 0.9)) * SC;
+      ctx.beginPath(); ctx.arc(ex, ey - 40 * SC, rr2, 0, TAU); ctx.strokeStyle = `rgba(255,215,140,${Math.max(0, 0.75 - bt * 1.1)})`; ctx.lineWidth = 2 * SC; ctx.stroke();
+      for (const p of sparks) drawDot(p.x, p.y, p.c, p.s, clamp(p.life / p.max, 0, 1));
+      ctx.restore();
+    }
+  }
+};
+
+/* =========================================================================
+   第二幕 · 祥云瑞羊步步高升（羊踏七彩祥云，一级一级登上云巅）
+   ========================================================================= */
+const CH2 = {
+  dur: 5.75,
+  HOP0: 0.62, STEP: 0.56, HOPD: 0.44, HOPS: 6, BASE: 96,
+  sheep: [], clouds: [], puffs: [], trail: [], rings: [], landed: 0, summitFlash: -1,
+  reset() {
+    this.sheep = shuffle(getSheepPts()).slice(0, 4400).map(p => { const r = Math.random(); const c = p[2] === 1 ? (r < 0.6 ? C.white : r < 0.88 ? C.ivory : C.gold) : p[2] === 2 ? (r < 0.5 ? '#fff3d8' : r < 0.8 ? C.gold : C.amber) : (r < 0.62 ? '#fff3d8' : r < 0.84 ? C.gold : r < 0.94 ? C.amber : C.white); return { nx: p[0], ny: p[1], c, s: rnd(0.95, 2.1), ph: rnd(TAU), sp: rnd(0.7, 2.2), a: rnd(0.78, 1) }; });
+    /* 七彩云梯：自左下起跳，一级一级向右上攀登，最终跃上云巅 */
+    const y0 = PORTRAIT ? 0.795 : 0.845, y1 = PORTRAIT ? 0.360 : 0.420;
+    const defs = [
+      { fx: 0.245, k: 0.88, c1: C.teal, c2: '#c2fff6' },
+      { fx: 0.325, k: 0.90, c1: C.blue, c2: '#e4f2ff' },
+      { fx: 0.405, k: 0.92, c1: C.violet, c2: '#e6d8ff' },
+      { fx: 0.485, k: 0.94, c1: C.rose, c2: '#ffc6d6' },
+      { fx: 0.565, k: 0.96, c1: C.orange, c2: '#ffd6a6' },
+      { fx: 0.635, k: 0.98, c1: C.gold, c2: '#fff3cc' },
+      { fx: 0.500, k: 1.24, c1: '#ffe08a', c2: '#fff8e6' }
+    ];
+    const raw = getCloudPts();
+    this.clouds = defs.map((d, i) => ({ ...d, i, fy: lerp(y0, y1, i / (defs.length - 1)), dip: 0, pts: shuffle(raw).slice(0, i === defs.length - 1 ? 400 : 330).map(p => ({ nx: p[0], ny: p[1], c: Math.random() < 0.68 ? d.c1 : d.c2, s: rnd(0.9, 2.0), ph: rnd(TAU), sp: rnd(0.8, 2.4), a: rnd(0.7, 1) })) }));
+    this.puffs = []; this.trail = []; this.rings = []; this.landed = 0; this.summitFlash = -1;
+  },
+  cloudPos(i) { const c = this.clouds[i]; const bob = Math.sin(simTime * 1.15 + i * 0.9) * 5 * SC; return { x: c.fx * W + Math.sin(simTime * 0.62 + i * 1.3) * 4 * SC, y: c.fy * H + bob + c.dip, s: this.BASE * SC * c.k }; },
+  stand(i) { const cp = this.cloudPos(i), S = 98 * SC; return { x: cp.x, y: cp.y - cp.s * 0.58 - S * 0.67, S }; },
+  stepInfo(t) {
+    const N = this.HOPS;
+    if (t <= this.HOP0) return { from: 0, to: 0, u: 0, hop: false, cloud: 0, age: 99 };
+    const k = Math.floor((t - this.HOP0) / this.STEP);
+    if (k >= N) { const landT = this.HOP0 + (N - 1) * this.STEP + this.HOPD; return { from: N, to: N, u: 0, hop: false, cloud: N, age: t - landT }; }
+    const lt = t - (this.HOP0 + k * this.STEP), u = lt / this.HOPD;
+    if (u < 1) return { from: k, to: k + 1, u, hop: true, cloud: k, age: 99 };
+    const landT = this.HOP0 + k * this.STEP + this.HOPD;
+    return { from: k + 1, to: k + 1, u: 0, hop: false, cloud: k + 1, age: t - landT };
+  },
+  sheepState(t) {
+    const st = this.stepInfo(t), S = 98 * SC;
+    if (st.hop) {
+      const a = this.stand(st.from), b = this.stand(st.to);
+      const eu = eIO(st.u), arc = Math.sin(Math.PI * st.u) * (st.to === this.HOPS ? 34 : 46) * SC;
+      const dir = b.x >= a.x ? 1 : -1;
+      return { x: lerp(a.x, b.x, eu), y: lerp(a.y, b.y, eu) - arc, S, tilt: dir * 0.15 * Math.sin(Math.PI * st.u), sx: 1 - 0.05 * Math.sin(Math.PI * st.u), sy: 1 + 0.1 * Math.sin(Math.PI * st.u), cloud: st.cloud, hop: true, u: st.u };
+    }
+    const p = this.stand(st.cloud), age = st.age;
+    const bounce = age < 0.5 ? Math.exp(-age * 11) * Math.cos(age * 24) * 0.13 : 0;   // 落云回弹
+    const breathe = 1 + 0.012 * Math.sin(simTime * 2.6 + st.cloud);
+    return { x: p.x, y: p.y, S, tilt: 0, sx: 1 + bounce * 0.55, sy: breathe - bounce, cloud: st.cloud, hop: false, u: 0 };
+  },
+  onLand(j) {
+    const cp = this.cloudPos(j), c = this.clouds[j];
+    c.dip = 14 * SC;                                           // 云朵被踩得一沉
+    const fx = cp.x, fy = cp.y - cp.s * 0.60;
+    this.rings.push({ x: fx, y: fy, age: 0, max: 0.5, c: c.c2 });
+    const n = j === this.HOPS ? 46 : 16;
+    for (let k = 0; k < n; k++) {
+      const a = rnd(TAU), v = rnd(30, 150) * SC;
+      this.puffs.push({ x: fx + Math.cos(a) * 18 * SC, y: fy + Math.sin(a) * 8 * SC, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.6 - rnd(14, 60) * SC, g: 130 * SC, life: rnd(0.45, 0.95), max: 0.95, c: Math.random() < 0.5 ? c.c2 : c.c1, s: rnd(1.0, 2.3) });
+    }
+    if (j === this.HOPS) {
+      this.summitFlash = simTime;                              // 登顶绽放
+      for (let k = 0; k < 30; k++) { const a = rnd(TAU), v = rnd(60, 240) * SC; this.puffs.push({ x: cp.x, y: cp.y - cp.s * 0.5, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 30 * SC, g: 110 * SC, life: rnd(0.6, 1.2), max: 1.2, c: pick([C.gold, C.ivory, C.goldHi, C.cream]), s: rnd(1.2, 2.6) }); }
+    }
+  },
+  update(dt) {
+    for (const c of this.clouds) c.dip += (0 - c.dip) * Math.min(1, dt * 6);
+    /* 落云检测 */
+    while (this.landed < this.HOPS && chapterTime >= this.HOP0 + this.landed * this.STEP + this.HOPD) { this.landed++; this.onLand(this.landed); }
+    /* 腾空时洒下星尘 */
+    const st = this.sheepState(chapterTime);
+    if (st.hop) {
+      for (let k = 0; k < 2; k++) this.trail.push({ x: st.x + rnd(-22, 22) * SC, y: st.y + st.S * 0.66 + rnd(-6, 4) * SC, vx: rnd(-10, 10) * SC, vy: rnd(4, 34) * SC, life: rnd(0.35, 0.8), max: 0.8, c: Math.random() < 0.5 ? C.gold : C.goldHi, s: rnd(0.8, 1.7) });
+    }
+    for (let i = this.trail.length - 1; i >= 0; i--) { const p = this.trail[i]; p.life -= dt; if (p.life <= 0) { this.trail.splice(i, 1); continue; } p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 20 * SC * dt; }
+    for (let i = this.puffs.length - 1; i >= 0; i--) { const p = this.puffs[i]; p.life -= dt; if (p.life <= 0) { this.puffs.splice(i, 1); continue; } p.x += p.vx * dt; p.y += p.vy * dt; p.vy += p.g * dt; p.vx *= (1 - 1.2 * dt); }
+    for (let i = this.rings.length - 1; i >= 0; i--) { const r = this.rings[i]; r.age += dt; if (r.age > r.max) this.rings.splice(i, 1); }
+  },
+  render(t) {
+    const cv = eI2(clamp((t - 4.62) / 0.72, 0, 1));           // 汇聚进度
+    const orbX = CX, orbY = H * 0.37;
+    const st = this.stepInfo(t), sh = this.sheepState(t);
+    const jumped = st.cloud;                                   // 已登上的云级
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+
+    /* —— 七彩祥云阶梯 —— */
+    for (const c of this.clouds) {
+      const cp = this.cloudPos(c.i);
+      const isSummit = c.i === this.HOPS;
+      const isNext = c.i === jumped + 1 && st.hop;             // 正跳向的那一朵
+      const passed = c.i <= jumped;
+      const pulse = 0.5 + 0.5 * Math.sin(simTime * 3.2 + c.i);
+      const halo = isSummit ? 0.26 + 0.10 * pulse : passed ? 0.24 : 0.15 + (isNext ? 0.16 * pulse : 0);
+      const s = cp.s * (1 - cv * 0.25);
+      blob(cp.x, cp.y, s * 2.05, c.c1, halo * (1 - cv));
+      if (isSummit) blob(cp.x, cp.y, s * 1.15, C.gold, (0.22 + 0.08 * pulse) * (1 - cv));
+      const bright = passed ? 1 : isNext ? 0.9 + 0.1 * pulse : 0.72;
+      for (const p of c.pts) {
+        const bx = cp.x + p.nx * s, by = cp.y + p.ny * s;
+        const jx = Math.sin(simTime * p.sp + p.ph) * 1.5 * SC, jy = Math.cos(simTime * p.sp * 0.8 + p.ph) * 1.5 * SC;
+        const px = lerp(bx + jx, orbX + jx * 0.4 + Math.sin(simTime * 5 + p.ph) * 12 * SC * cv, cv);
+        const py = lerp(by + jy, orbY + jy * 0.4 + Math.cos(simTime * 5 + p.ph) * 12 * SC * cv, cv);
+        drawDot(px, py, p.c, p.s * SC, Math.min(1, bright * (0.6 + 0.4 * Math.sin(simTime * p.sp * 1.6 + p.ph))));
+      }
+      /* 云巅星芒 */
+      if (isSummit && cv < 0.4) {
+        const a = (1 - cv / 0.4) * (0.55 + 0.45 * pulse);
+        star4(cp.x - s * 1.02, cp.y - s * 0.46, 6 * SC, C.goldHi, a, simTime * 0.7);
+        star4(cp.x + s * 1.28, cp.y - s * 0.30, 4.5 * SC, C.ivory, a, -simTime * 0.6);
+      }
+    }
+
+    /* —— 祥云落地光环 —— */
+    for (const r of this.rings) {
+      const k = r.age / r.max, rad = (24 + 96 * eO2(k)) * SC;
+      ctx.save(); ctx.translate(r.x, r.y); ctx.scale(1, 0.34);
+      ctx.beginPath(); ctx.arc(0, 0, rad, 0, TAU);
+      ctx.strokeStyle = rgba(r.c, (1 - k) * 0.8); ctx.lineWidth = 2.2 * SC; ctx.stroke();
+      ctx.restore();
+    }
+    /* —— 星尘 / 云屑 —— */
+    for (const p of this.trail) { const k = p.life / p.max; drawDot(p.x, p.y, p.c, p.s * SC * (0.5 + 0.6 * k), 0.8 * k); }
+    for (const p of this.puffs) { const k = p.life / p.max; drawDot(p.x, p.y, p.c, p.s * SC * (0.5 + 0.5 * k), 0.9 * k); }
+
+    /* —— 瑞羊（随云起伏、起跳、落云回弹） —— */
+    const onSummit = jumped === this.HOPS && !sh.hop && cv < 0.15;
+    if (cv < 1) {
+      const S = sh.S * (1 - cv * 0.18);
+      const hx = sh.x, hy = sh.y;
+      blob(hx, hy, S * 2.1, C.orange, (onSummit ? 0.42 : 0.30) * (1 - cv) * (0.9 + 0.1 * Math.sin(simTime * 2)));
+      blob(hx, hy, S * 1.1, C.gold, 0.2 * (1 - cv));
+      ctx.save(); ctx.translate(hx, hy); ctx.rotate(sh.tilt); ctx.scale(sh.sx, sh.sy);
+      for (const p of this.sheep) {
+        const jx = Math.sin(simTime * p.sp + p.ph) * 1.7 * SC, jy = Math.cos(simTime * p.sp * 0.9 + p.ph) * 1.7 * SC;
+        let px = p.nx * S + jx, py = p.ny * S + jy;
+        if (cv > 0) { px = lerp(px, (orbX - hx) + jx * 0.4 + Math.sin(simTime * 5 + p.ph) * 14 * SC * cv, cv); py = lerp(py, (orbY - hy) + jy * 0.4 + Math.cos(simTime * 5 + p.ph) * 14 * SC * cv, cv); }
+        drawDot(px, py, p.c, p.s * SC, p.a * (0.64 + 0.36 * Math.sin(simTime * p.sp * 1.7 + p.ph)));
+      }
+      ctx.restore();
+      /* 登顶后的环绕星芒 */
+      if (onSummit) {
+        const fa = clamp((simTime - this.summitFlash) / 0.35, 0, 1);
+        if (fa > 0) for (let k = 0; k < 6; k++) { const a = simTime * 0.9 + k / 6 * TAU, rr2 = (128 + 10 * Math.sin(simTime * 3 + k)) * SC; star4(hx + Math.cos(a) * rr2, hy + Math.sin(a) * rr2 * 0.72, (k % 2 ? 5 : 8) * SC, k % 2 ? C.ivory : C.goldHi, fa * (0.6 + 0.4 * Math.sin(simTime * 4 + k)), a); }
+      }
+    }
+    /* —— 汇聚光珠 —— */
+    if (cv > 0) {
+      blob(orbX, orbY, lerp(30, 260, cv) * SC, C.gold, 0.45 + 0.4 * cv);
+      blob(orbX, orbY, lerp(8, 78, cv) * SC, C.ivory, 0.95);
+      ctx.beginPath(); ctx.arc(orbX, orbY, lerp(20, 300, cv) * SC, 0, TAU);
+      ctx.strokeStyle = `rgba(255,220,150,${0.5 * cv})`; ctx.lineWidth = 1.5 * SC; ctx.stroke();
+    }
+    ctx.restore();
+    /* —— 题字 —— */
+    const ca = smooth((t - 0.8) / 0.7) * (1 - cv);
+    if (ca > 0) {
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      goldText('羊踏祥云 · 步步高升', CX, PORTRAIT ? H * 0.108 : H * 0.885, 22 * SC, { alpha: ca, weight: 700, spacing: 9 * SC, blur: 0.5 });
+      ctx.restore();
+    }
+  }
+};
+
+/* =========================================================================
+   第三幕 · 万福星河（吉言贺岁）
+   ========================================================================= */
+const CH3 = {};
+const BIG4 = [
+  { key: 'greet', x: 734, y: 166, size: 46, delay: 0.15 },
+  { key: '2027', txt: '2027', x: 734, y: 282, size: 80, delay: 0.32 },
+  { txt: '好运', x: 734, y: 370, size: 62, delay: 0.5 },
+  { txt: '常在', x: 734, y: 458, size: 62, delay: 0.66 }
+];
+const L_SLOTS = [[486, 190, 40], [585, 270, 22], [596, 316, 20], [508, 342, 26], [585, 382, 22], [500, 428, 24], [615, 425, 19], [560, 478, 22], [440, 520, 22], [505, 590, 27]];
+const R_SLOTS = [[978, 190, 40], [886, 268, 22], [962, 296, 25], [905, 345, 22], [1018, 365, 22], [992, 415, 22], [858, 438, 22], [852, 482, 20], [975, 498, 22], [935, 545, 24], [790, 600, 27]];
+const L_WORDS = ['平安喜乐', '万事胜意', '日富一日', '岁岁欢愉', '年年有余', '暴富暴美', '财运亨通', '三阳开泰', '吉羊如意', '新的一年 一起发财'];
+const R_WORDS = ['奉旨发财', '愿一切', '美好如期而至', '所求皆如愿', '所行化坦途', '多喜乐 长安宁', '自由被爱', '风和日暖', '未来可期', '万事顺遂', '瑞羊迎春 好运常临'];
+
+function buildCh3Words(customWords) {
+  const left = [], right = [];
+  const fit = (s, size) => s.length > 13 ? size * 0.68 : s.length > 9 ? size * 0.82 : size;
+  if (customWords && customWords.length) {
+    const arr = customWords.slice(0, 21);
+    arr.forEach((w, i) => {
+      if (i % 2 === 0) { const sl = L_SLOTS[(i / 2 | 0) % L_SLOTS.length]; left.push({ text: w, x: sl[0], y: sl[1], size: fit(w, sl[2] * 0.88), delay: 0.55 + rnd(0, 1.3), ph: rnd(TAU), lane: left.length % 2 }); }
+      else { const sl = R_SLOTS[((i - 1) / 2 | 0) % R_SLOTS.length]; right.push({ text: w, x: sl[0], y: sl[1], size: fit(w, sl[2] * 0.88), delay: 0.55 + rnd(0, 1.3), ph: rnd(TAU), lane: right.length % 2 }); }
+    });
+  } else {
+    L_WORDS.forEach((w, i) => { const sl = L_SLOTS[i]; left.push({ text: w, x: sl[0], y: sl[1], size: fit(w, sl[2]), delay: 0.55 + ((i * 37) % 10) / 10 * 1.25, ph: i * 1.7, lane: i % 2 }); });
+    R_WORDS.forEach((w, i) => { const sl = R_SLOTS[i]; right.push({ text: w, x: sl[0], y: sl[1], size: fit(w, sl[2]), delay: 0.55 + ((i * 53 + 3) % 10) / 10 * 1.25, ph: i * 2.3 + 1, lane: i % 2 }); });
+  }
+  CH3.words = left.concat(right);
+}
+buildCh3Words(null);
+
+CH3.dur = 5.0;
+CH3.reset = function () {};
+CH3.render = function (t) {
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  /* 中央暖光底 */
+  blob(CX, H * 0.44, 270 * SC, C.red, 0.26 + 0.05 * Math.sin(simTime * 1.6));
+  blob(CX, H * 0.36, 170 * SC, C.orange, 0.22 + 0.04 * Math.sin(simTime * 2.1 + 1));
+  /* 小烟花 / 星芒点缀 */
+  const orn = smooth((t - 0.35) / 0.6);
+  if (orn > 0) {
+    const fx = (640 / 1468) * W, fy = (172 / 720) * H;
+    for (let i = 0; i < 12; i++) { const a = i / 12 * TAU + simTime * 0.35, r0 = 3 * SC, r1 = (i % 2 ? 11 : 15) * SC; ctx.beginPath(); ctx.moveTo(fx + Math.cos(a) * r0, fy + Math.sin(a) * r0); ctx.lineTo(fx + Math.cos(a) * r1, fy + Math.sin(a) * r1); ctx.strokeStyle = rgba(i % 2 ? C.pink : C.gold, 0.85 * orn); ctx.lineWidth = 1.6 * SC; ctx.stroke(); }
+    star4(fx, fy, 3.4 * SC, C.ivory, orn, simTime * 0.5);
+    star4((818 / 1468) * W, (160 / 720) * H, 9 * SC, C.goldHi, orn * (0.65 + 0.35 * Math.sin(simTime * 2.6)), simTime * 0.4);
+    star4((905 / 1468) * W, (128 / 720) * H, 5 * SC, C.ice, orn * (0.5 + 0.5 * Math.sin(simTime * 3.1 + 1)), -simTime * 0.3);
+  }
+  /* 中央四个大字 */
+  const title = state.custom.title || '新年快乐';
+  for (let i = 0; i < BIG4.length; i++) {
+    const b = BIG4[i]; const txt = i === 0 ? title : b.txt;
+    const ap = clamp((t - b.delay) / 0.55, 0, 1); if (ap <= 0) continue;
+    const e = eO2(ap), s = lerp(0.8, 1, eIB(ap));
+    let size = b.size * SC * (PORTRAIT ? 0.92 : 1); if (i === 0 && txt.length > 4) size = Math.max(26 * SC, size * 4 / txt.length);
+    const x = (b.x / 1468) * W, y = (PORTRAIT ? 0.5 + (b.y / 720 - 0.5) * 0.94 : b.y / 720) * H + (1 - e) * 18 * SC;
+    if (i === 1) { blob(x, y + 4 * SC, 150 * SC, C.orange, 0.34 * e * (0.8 + 0.2 * Math.sin(simTime * 2.4))); }
+    ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+    goldText(txt, 0, 0, size, { alpha: e * (0.86 + 0.14 * Math.sin(simTime * 1.7 + i)), weight: 900, blur: i === 1 ? 0.5 : 0.42 });
+    ctx.restore();
+  }
+  /* 环绕吉言 */
+  for (const w of CH3.words) {
+    const ap = clamp((t - w.delay) / 0.55, 0, 1); if (ap <= 0) continue;
+    const e = eO2(ap), s = lerp(0.8, 1, eIB(ap));
+    /* 竖屏时改用两条贴近两侧的“车道”，避免与中央大字相撞 */
+    const isLeft = w.x < 734;
+    const x = PORTRAIT ? (isLeft ? (w.lane === 0 ? 0.155 : 0.288) : (w.lane === 0 ? 0.845 : 0.712)) * W : (w.x / 1468) * W;
+    const y = (w.y / 720) * H + (1 - e) * 14 * SC;
+    const size = w.size * SC * (PORTRAIT ? 0.74 : 1);
+    ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+    goldText(w.text, 0, 0, size, { alpha: e * (0.8 + 0.2 * Math.sin(simTime * 1.5 + w.ph)), weight: 700, dim: true, blur: 0.36 });
+    ctx.restore();
+  }
+  ctx.restore();
+};
+
+/* =========================================================================
+   第四幕 · 鎏金主题字（新年大吉）
+   ========================================================================= */
+let titleCv = null, titleW = 0, titleH = 0, titleTs = 0;
+function ensureTitleCanvas() {
+  const len = [...(state.custom.title || '新年大吉')].length;
+  titleTs = len === 4 ? Math.min(150 * SC, (W - 24) / (PORTRAIT ? 5.74 : 4.9)) : Math.min(150 * SC, (W - 34) / (len * 1.12 + 0.4));
+  titleW = Math.ceil(Math.min(W - 8, Math.max(4.9 * titleTs, 760 * SC)));
+  titleH = Math.ceil(titleTs * 1.95);
+  const d = Math.min(DPR, 2);
+  if (!titleCv) titleCv = document.createElement('canvas');
+  titleCv.width = Math.round(titleW * d); titleCv.height = Math.round(titleH * d);
+  titleCv._d = d;
+}
+const CH4 = {
+  dur: 4.8, sparkles: [],
+  reset() { ensureTitleCanvas(); this.sparkles = []; for (let i = 0; i < 44; i++) this.sparkles.push({ x: rnd(-1, 1), y: rnd(-1, 1), r: rnd(2.5, 7), ph: rnd(TAU), sp: rnd(0.8, 2.4), c: Math.random() < 0.5 ? C.goldHi : C.cream }); },
+  renderTitle(t) {
+    const d = titleCv._d, g = titleCv.getContext('2d');
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, titleCv.width, titleCv.height);
+    g.setTransform(d, 0, 0, d, 0, 0);
+    const ts = titleTs, title = state.custom.title || '新年大吉', chars = [...title];
+    const cx = titleW / 2, cy = titleH / 2;
+    const grad = g.createLinearGradient(0, cy - ts * 0.5, 0, cy + ts * 0.56);
+    [[0, '#fffbe8'], [0.26, '#ffe9a6'], [0.5, '#ffcb55'], [0.72, '#f2a233'], [1, '#b4681a']].forEach(s => grad.addColorStop(s[0], s[1]));
+    const pos = chars.length === 4 ? [-285, -125, 125, 285].map(v => cx + v * ts / 150) : chars.map((_, i) => cx + (i - (chars.length - 1) / 2) * ts * 1.04);
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `900 ${ts}px ${SERIF}`;
+    /* 立体鎏金厚度 */
+    for (let k = 7; k >= 1; k--) { g.fillStyle = `rgba(${96 + k * 5},${44 + k * 3},${8 + k},${0.92})`; chars.forEach((c, i) => g.fillText(c, pos[i] + k * 0.95, cy + k * 1.15)); }
+    /* 主字面 */
+    g.save(); g.shadowColor = 'rgba(255,140,40,0.9)'; g.shadowBlur = 26 * ts / 150; g.fillStyle = grad;
+    chars.forEach((c, i) => g.fillText(c, pos[i], cy)); g.restore();
+    /* 流光扫过 */
+    g.globalCompositeOperation = 'source-atop';
+    const sweep = ((t * 0.5) % 1.0) * (titleW + 420) - 210, bw = 120 * ts / 150;
+    g.save(); g.translate(sweep, cy); g.rotate(-0.36);
+    const sg = g.createLinearGradient(-bw, 0, bw, 0); sg.addColorStop(0, 'rgba(255,255,255,0)'); sg.addColorStop(0.5, 'rgba(255,250,225,0.62)'); sg.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = sg; g.fillRect(-bw, -titleH * 1.4, bw * 2, titleH * 2.8); g.restore();
+    g.globalCompositeOperation = 'source-over';
+    /* 中央竖排英文 */
+    if (chars.length === 4) {
+      g.fillStyle = 'rgba(255,236,192,0.94)'; g.font = `600 ${Math.max(9, 13 * ts / 150)}px ${SANS}`;
+      g.shadowColor = 'rgba(255,150,60,0.8)'; g.shadowBlur = 8;
+      ['HAPPY', 'NEW', 'YEAR', '2027'].forEach((w, i) => g.fillText(w, cx, cy - 36 * ts / 150 + i * 25 * ts / 150));
+      g.shadowBlur = 0;
+    }
+  },
+  render(t) {
+    const ts = titleTs, cy0 = H * 0.465;
+    this.renderTitle(t);
+    const ein = clamp(t / 0.65, 0, 1), scIn = lerp(1.2, 1, eO3(ein)), aIn = eO2(ein);
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    blob(CX, cy0, 340 * SC, C.orange, 0.30 * aIn * (0.9 + 0.1 * Math.sin(simTime * 2.2)));
+    blob(CX, cy0, 170 * SC, C.gold, 0.18 * aIn);
+    ctx.restore();
+    /* 主题字 */
+    ctx.save(); ctx.globalAlpha = aIn; ctx.translate(CX, cy0); ctx.scale(scIn, scIn);
+    ctx.drawImage(titleCv, -titleW / 2, -titleH / 2 + ts * 0.03, titleW, titleH); ctx.restore();
+
+    /* 鎏金细框 */
+    const fw = Math.min(2.58 * ts, W / 2 - 15 * SC), fh = 0.80 * ts, fp = smooth((t - 0.3) / 0.9);
+    if (fp > 0) {
+      ctx.save(); const per = (fw + fh) * 4 * 0.92; ctx.setLineDash([per * fp, per * 2]);
+      ctx.strokeStyle = 'rgba(255,208,138,0.55)'; ctx.lineWidth = Math.max(1, 1.4 * SC);
+      ctx.beginPath(); ctx.roundRect(CX - fw, cy0 - fh, fw * 2, fh * 2, 16 * SC); ctx.stroke();
+      ctx.setLineDash([]); ctx.strokeStyle = 'rgba(255,225,165,0.25)';
+      ctx.beginPath(); ctx.roundRect(CX - fw + 9 * SC, cy0 - fh + 9 * SC, fw * 2 - 18 * SC, fh * 2 - 18 * SC, 10 * SC); ctx.stroke();
+      /* 四角高光 */
+      const cs = 18 * ts / 150; ctx.strokeStyle = rgba(C.goldHi, 0.9 * fp); ctx.lineWidth = 2.4 * SC;
+      [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(c => { const x = CX + c[0] * fw, y = cy0 + c[1] * fh; ctx.beginPath(); ctx.moveTo(x - c[0] * cs, y); ctx.lineTo(x, y); ctx.lineTo(x, y - c[1] * cs); ctx.stroke(); });
+      ctx.restore();
+    }
+    /* 粉色霓虹爱心 */
+    const heart = (x, y, s, rot, prog, ph) => {
+      if (prog <= 0) return;
+      const S = s * lerp(0.5, 1, eIB(prog)) * (1 + 0.06 * Math.sin(simTime * 2.4 + ph));
+      ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
+      ctx.beginPath(); ctx.moveTo(0, 0.32 * S);
+      ctx.bezierCurveTo(-0.62 * S, -0.12 * S, -0.42 * S, -0.62 * S, 0, -0.24 * S);
+      ctx.bezierCurveTo(0.42 * S, -0.62 * S, 0.62 * S, -0.12 * S, 0, 0.32 * S); ctx.closePath();
+      ctx.strokeStyle = `rgba(255,158,203,${prog})`; ctx.lineWidth = Math.max(1.5, 2.2 * SC); ctx.lineJoin = 'round';
+      ctx.shadowColor = 'rgba(255,110,175,0.95)'; ctx.shadowBlur = 11; ctx.stroke();
+      ctx.shadowBlur = 0; ctx.beginPath(); ctx.arc(-0.15 * S, -0.2 * S, 0.055 * S, 0, TAU); ctx.fillStyle = `rgba(255,214,232,${0.9 * prog})`; ctx.fill();
+      ctx.restore();
+    };
+    heart(CX - (fw + 12 * SC), cy0 - 0.28 * ts, 21 * ts / 150, -0.12, clamp((t - 0.45) / 0.5, 0, 1), 0);
+    heart(CX + (fw + 12 * SC), cy0 - 0.36 * ts, 25 * ts / 150, 0.1, clamp((t - 0.62) / 0.5, 0, 1), 1.4);
+
+    /* 星光闪烁 */
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    const sa = smooth((t - 0.4) / 0.8), skW = Math.min(2.75 * ts, W / 2 - 8 * SC);
+    for (const s of this.sparkles) {
+      const x = CX + s.x * skW, y = cy0 + s.y * (1.06 * ts) - (s.y > 0 ? 0.5 * ts : 0.18 * ts);
+      const a = sa * (0.35 + 0.65 * Math.abs(Math.sin(simTime * s.sp + s.ph)));
+      if (s.r > 5) star4(x, y, s.r * SC * 1.4, s.c, a, simTime * 0.3 + s.ph); else drawDot(x, y, s.c, s.r * SC * 0.55, a);
+    }
+    ctx.restore();
+
+    /* 红印 */
+    const sealP = smooth((t - 0.95) / 0.5);
+    if (sealP > 0) {
+      ctx.save(); ctx.translate(Math.min(CX + 2.72 * ts, W - 0.58 * ts), cy0 + 0.62 * ts); ctx.rotate(0.07); ctx.scale(lerp(1.6, 1, eO3(sealP)), lerp(1.6, 1, eO3(sealP))); ctx.globalAlpha = sealP;
+      const ss = 46 * ts / 150;
+      ctx.shadowColor = 'rgba(255,60,40,0.75)'; ctx.shadowBlur = 16; const rg = ctx.createLinearGradient(0, -ss, 0, ss); rg.addColorStop(0, '#ee4a34'); rg.addColorStop(1, '#b0201a');
+      ctx.fillStyle = rg; ctx.beginPath(); ctx.roundRect(-ss, -ss, ss * 2, ss * 2, 6 * ts / 150); ctx.fill(); ctx.shadowBlur = 0;
+      ctx.strokeStyle = 'rgba(255,240,225,0.88)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.roundRect(-ss + 4.5, -ss + 4.5, ss * 2 - 9, ss * 2 - 9, 3); ctx.stroke();
+      ctx.fillStyle = '#fff4e6'; ctx.font = `900 ${14 * ts / 150}px ${SERIF}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('羊', -ss * 0.38, -ss * 0.36); ctx.fillText('年', ss * 0.38, -ss * 0.36); ctx.fillText('大', -ss * 0.38, ss * 0.42); ctx.fillText('吉', ss * 0.38, ss * 0.42);
+      ctx.restore();
+    }
+
+    /* 题下祝语与副标题 */
+    const l1 = smooth((t - 0.85) / 0.6);
+    if (l1 > 0) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; goldText('祝愿大家 · 此刻 · 未来 · 皆如愿', CX, cy0 + 1.14 * ts, 23 * SC, { alpha: l1, weight: 700, spacing: 4 * SC, blur: 0.5 }); ctx.restore(); }
+    const l2 = smooth((t - 1.05) / 0.6); const sub = state.custom.subtitle || '丙午辞岁 · 丁未迎春 · 万象更新';
+    if (l2 > 0) {
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      goldText('✦  ' + sub + '  ✦', CX, H * 0.795, 21 * SC, { alpha: l2, weight: 600, spacing: 4 * SC, dim: true, blur: 0.45 });
+      if (state.custom.sign) goldText('—— ' + state.custom.sign, CX, H * 0.86, 16 * SC, { alpha: l2, weight: 500, dim: true, blur: 0.35, spacing: 2 * SC });
+      ctx.restore();
+    }
+
+    /* 专属照片（金环圆章） */
+    if (state.photoImg) {
+      const pa = smooth((t - 0.45) / 0.7) * lerp(0.7, 1, eO3(clamp((t - 0.45) / 0.7, 0, 1)));
+      if (pa > 0) {
+        const r = (PORTRAIT ? 50 : 62) * Math.max(0.85, SC);
+        const px = PORTRAIT ? CX : Math.min(W - r - 24, CX + 2.9 * ts + r * 0.2);
+        const py = PORTRAIT ? H * 0.145 : Math.max(r + 54, cy0 - 0.62 * ts);
+        ctx.save(); ctx.globalCompositeOperation = 'lighter'; blob(px, py, r * 1.9, C.gold, 0.4 * pa); ctx.restore();
+        ctx.save(); ctx.globalAlpha = pa;
+        ctx.beginPath(); ctx.arc(px, py, r, 0, TAU); ctx.clip();
+        const img = state.photoImg, side = Math.min(img.width, img.height), sx = (img.width - side) / 2, sy = (img.height - side) / 2;
+        ctx.drawImage(img, sx, sy, side, side, px - r, py - r, r * 2, r * 2);
+        ctx.restore();
+        ctx.save(); ctx.globalAlpha = pa; const ring = ctx.createLinearGradient(px - r, py - r, px + r, py + r); ring.addColorStop(0, '#fff0c4'); ring.addColorStop(0.5, '#f2b350'); ring.addColorStop(1, '#ffe1a0');
+        ctx.strokeStyle = ring; ctx.lineWidth = 3 * SC + 1; ctx.shadowColor = 'rgba(255,170,70,0.8)'; ctx.shadowBlur = 12; ctx.beginPath(); ctx.arc(px, py, r + 1, 0, TAU); ctx.stroke(); ctx.restore();
+        const oa = simTime * 1.4; star4(px + Math.cos(oa) * (r + 6), py + Math.sin(oa) * (r + 6), 5.5 * SC, C.ivory, pa * 0.95, simTime);
+        ctx.save(); ctx.globalCompositeOperation = 'lighter'; goldText('2027 · 新春快乐', px, py + r + 20 * SC, 13.5 * SC, { alpha: pa * 0.95, weight: 600, spacing: 2 * SC, dim: true, blur: 0.4 }); ctx.restore();
+      }
+    }
+  }
+};
+
+/* =========================================================================
+   第五幕 · 华彩烟花盛典
+   ========================================================================= */
+const SCHEMES = {
+  gold: [C.gold, C.goldHi, C.amber], rose: ['#ff6f9c', '#ffc2d8', '#ff4f86'], violet: ['#b68cff', '#e4d4ff', '#8f6bff'],
+  ice: ['#8fd3ff', '#e0f4ff', '#5cb8ff'], orange: ['#ff8a4c', '#ffd0a8', '#ff6a3c'], mixed: ['#ffd27a', '#ff9ec7', '#c9d8ff']
+};
+const fw = [], dust = [];
+function spawnFirework(x, y, opt = {}) {
+  const schemeName = opt.scheme || pick(['gold', 'rose', 'violet', 'ice', 'orange', 'gold', 'rose']);
+  const cols = SCHEMES[schemeName], R = (opt.r || rnd(125, 190)) * SC;
+  const n = opt.n || 56, rays = [];
+  for (let i = 0; i < n; i++) {
+    const ang = i / n * TAU + rnd(-0.05, 0.05);
+    rays.push({ ang, len: R * rnd(0.68, 1.0), w: rnd(0.75, 1.7) * Math.max(0.8, SC), a: rnd(0.5, 1), c: Math.random() < 0.32 ? cols[1] : cols[0], d1: rnd(0.42, 0.6), d2: rnd(0.66, 0.8), tip: rnd(1.4, 2.6) });
+  }
+  fw.push({ x, y, t0: simTime, life: rnd(2.1, 2.7), rays, cols, R, rot: rnd(TAU), spin: rnd(-0.05, 0.05) });
+  for (let k = 0; k < 24; k++) { const a = rnd(TAU), rr2 = rnd(0, R * 0.5); dust.push({ x: x + Math.cos(a) * rr2, y: y + Math.sin(a) * rr2, vx: rnd(-12, 12) * SC, vy: rnd(-4, 20) * SC, life: rnd(1.0, 2.0), max: 2.0, c: cols[k % cols.length], s: rnd(0.8, 1.8) }); }
+  if (AudioEngine.on) AudioEngine.boom(0.55 + (R / (190 * SC)) * 0.45);
+}
+function drawFireworks() {
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  for (let i = fw.length - 1; i >= 0; i--) {
+    const f = fw[i], age = simTime - f.t0;
+    if (age > f.life) { fw.splice(i, 1); continue; }
+    const e = eO3(clamp(age / 0.85, 0, 1));
+    const al = clamp(1 - Math.pow(clamp((age - 0.55) / (f.life - 0.55), 0, 1), 1.7), 0, 1);
+    const droop = age * age * 9 * SC, rot = f.rot + age * f.spin;
+    if (age < 0.4) { blob(f.x, f.y, f.R * 0.62 * (1 - age / 0.5), '#fff0c0', Math.max(0, 0.85 - age * 2.4)); blob(f.x, f.y, f.R * 1.1 * (1 - age / 0.5), f.cols[0], Math.max(0, 0.5 - age * 1.4)); }
+    drawDot(f.x, f.y, f.cols[1], 2.4 * SC, al * 0.95);
+    ctx.lineCap = 'round';
+    for (const r of f.rays) {
+      const a = r.ang + rot, ca = Math.cos(a), sa = Math.sin(a);
+      const r0 = r.len * 0.1 * e, r1 = r.len * e * (1 + 0.035 * age);
+      const x0 = f.x + ca * r0, y0 = f.y + sa * r0 + droop * 0.35, x1 = f.x + ca * r1, y1 = f.y + sa * r1 + droop;
+      ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1);
+      ctx.strokeStyle = rgba(r.c, al * r.a * 0.82); ctx.lineWidth = r.w; ctx.stroke();
+      drawDot(f.x + ca * r1, f.y + sa * r1 + droop, r.c, r.tip * SC, al);
+      drawDot(f.x + ca * r.len * r.d1 * e, f.y + sa * r.len * r.d1 * e + droop * 0.7, r.c, 1.15 * SC, al * 0.8);
+      drawDot(f.x + ca * r.len * r.d2 * e, f.y + sa * r.len * r.d2 * e + droop * 0.85, r.c, 1.0 * SC, al * 0.7);
+    }
+  }
+  for (let i = dust.length - 1; i >= 0; i--) {
+    const d = dust[i]; d.life -= 1 / 60; if (d.life <= 0) { dust.splice(i, 1); continue; }
+    d.x += d.vx / 60; d.y += d.vy / 60; d.vy += 10 * SC / 60;
+    drawDot(d.x, d.y, d.c, d.s * SC, clamp(d.life / d.max, 0, 1) * 0.85);
+  }
+  ctx.restore();
+}
+const CH5 = {
+  dur: 5.0, next: 0,
+  sched: [
+    [0.12, 0.27, 0.42, 'ice', 168], [0.32, 0.50, 0.27, 'violet', 188], [0.55, 0.72, 0.38, 'gold', 178],
+    [1.05, 0.36, 0.56, 'rose', 160], [1.30, 0.64, 0.50, 'gold', 190], [1.65, 0.50, 0.43, 'orange', 172],
+    [2.05, 0.19, 0.34, 'violet', 140], [2.28, 0.82, 0.32, 'rose', 152], [2.55, 0.71, 0.63, 'ice', 160],
+    [2.82, 0.32, 0.30, 'gold', 168], [3.22, 0.52, 0.40, 'rose', 205], [3.50, 0.23, 0.53, 'gold', 150],
+    [3.76, 0.79, 0.53, 'violet', 158], [4.05, 0.41, 0.35, 'ice', 145], [4.28, 0.63, 0.33, 'gold', 150],
+    [4.55, 0.25, 0.36, 'orange', 135], [4.70, 0.76, 0.40, 'rose', 140]
+  ],
+  reset() { fw.length = 0; dust.length = 0; this.next = 0; },
+  render(t) {
+    while (this.next < this.sched.length && t >= this.sched[this.next][0]) {
+      const s = this.sched[this.next++]; spawnFirework(s[1] * W, s[2] * H, { scheme: s[3], r: s[4] });
+    }
+    /* 淡淡的底部题字 */
+    const ca = smooth((t - 0.6) / 0.9);
+    if (ca > 0) {
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      goldText('愿新岁如烟花般绚烂', CX, PORTRAIT ? H * 0.80 : H * 0.895, 19 * SC, { alpha: ca * 0.8, weight: 600, spacing: 8 * SC, dim: true, blur: 0.45 });
+      ctx.restore();
+    }
+  }
+};
+
+/* =========================================================================
+   第六幕 · 璀璨天灯盛景
+   ========================================================================= */
+const lanterns = [];   // 所有天灯（含自动与手动）
+let floorSparkles = [];
+function buildFloorSparkles() { floorSparkles = []; for (let i = 0; i < 70; i++) { const a = rnd(TAU), r = Math.sqrt(Math.random()); floorSparkles.push({ x: Math.cos(a) * r, y: Math.sin(a) * r, c: Math.random() < 0.6 ? C.goldHi : (Math.random() < 0.5 ? C.cream : C.amber), s: rnd(0.8, 2.0), ph: rnd(TAU), sp: rnd(0.8, 2.4) }); } }
+function spawnLantern(fx, k, spawn, manual) {
+  lanterns.push({ fx: clamp(fx, 0.06, 0.94), k: k || rnd(0.78, 1.1), spawn: spawn ?? simTime, riseDur: rnd(4.6, 5.8), ph: rnd(TAU), manual: !!manual });
+}
+function drawLanternPts(x, y, s, flip, alpha, ph, half) {
+  const pts = getLanternPts();
+  for (let i = 0; i < pts.length; i += (half ? 2 : 1)) {
+    const p = pts[i];
+    const jx = Math.sin(simTime * p.sp + p.ph) * 1.1 * SC, jy = Math.cos(simTime * p.sp * 0.9 + p.ph) * 1.1 * SC;
+    let px = x + p.nx * s + jx;
+    let py = y + p.ny * s * (flip ? -1 : 1) + jy;
+    if (p.ny > 0.56) px += Math.sin(simTime * 1.7 + ph + p.nx * 6) * 5 * SC * (p.ny - 0.5);
+    let col = p.col;
+    if (p.k === 0) { const sw = Math.sin(simTime * 1.3 + ph + p.ny * 5); col = sw > 0.25 ? '#ff9a45' : '#ff7a45'; }
+    drawDot(px, py, col, p.s * SC, alpha * (0.62 + 0.38 * Math.sin(simTime * p.sp * 1.7 + p.ph)));
+  }
+}
+function drawLantern(L, t, floorY, withRefl) {
+  const age = t - L.spawn; if (age < 0) return;
+  const p = clamp(age / L.riseDur, 0, 1);
+  const y = floorY - Math.pow(eIO(p), 0.95) * H * 1.05;
+  if (y < -H * 0.1) return;
+  const aTop = clamp((y + H * 0.09) / (H * 0.1), 0, 1), aIn = smooth(age / 0.55);
+  const alpha = aIn * aTop; if (alpha <= 0.01) return;
+  const x = L.fx * W + Math.sin(age * 1.15 + L.ph) * 20 * SC * (0.4 + 0.6 * p);
+  const s = 96 * SC * L.k;
+  if (withRefl) {
+    const d = floorY - y, rs = clamp(1 - d / (0.26 * H), 0, 1);
+    if (rs > 0) drawLanternPts(x, floorY + d * 0.36, s, true, alpha * rs * 0.3, L.ph, true);
+  }
+  blob(x, y, s * 1.25, '#ff7a35', 0.22 * alpha * (0.85 + 0.15 * Math.sin(simTime * 3 + L.ph)));
+  blob(x, y, s * 0.62, C.gold, 0.16 * alpha);
+  drawLanternPts(x, y, s, false, alpha, L.ph, false);
+}
+const CH6 = {
+  dur: 9.4, next: 0,
+  sched: [
+    [0.10, 0.485, 1.0], [0.42, 0.525, 0.95], [0.95, 0.255, 1.05], [1.30, 0.725, 0.92], [1.65, 0.395, 1.0],
+    [1.95, 0.60, 0.95], [2.25, 0.13, 0.9], [2.50, 0.865, 0.95], [2.85, 0.33, 1.0], [3.10, 0.675, 1.02],
+    [3.45, 0.50, 0.95], [3.72, 0.205, 0.92], [4.00, 0.79, 1.0], [4.30, 0.42, 0.96], [4.60, 0.585, 0.9],
+    [4.95, 0.165, 0.95], [5.25, 0.84, 0.92], [5.55, 0.30, 1.0], [5.90, 0.70, 0.96], [6.25, 0.475, 1.0],
+    [6.60, 0.62, 0.9], [6.95, 0.36, 0.94], [7.30, 0.215, 0.88], [7.60, 0.80, 0.9], [7.95, 0.52, 0.92]
+  ],
+  reset() { for (let i = lanterns.length - 1; i >= 0; i--) if (!lanterns[i].manual) lanterns.splice(i, 1); this.next = 0; },
+  render(t) {
+    while (this.next < this.sched.length && t >= this.sched[this.next][0]) { const s = this.sched[this.next++]; spawnLantern(s[1], s[2], simTime); }
+    const floorY = PORTRAIT ? H * 0.755 : H * 0.815, rx = W * 0.40, ry = (PORTRAIT ? H * 0.10 : H * 0.125);
+    /* —— 金波云海 —— */
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    ctx.save(); ctx.translate(CX, floorY); ctx.scale(1, ry / rx);
+    const fa = smooth(t / 1.2);
+    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, rx);
+    g.addColorStop(0, `rgba(255,238,196,${0.85 * fa})`); g.addColorStop(0.3, `rgba(255,205,120,${0.55 * fa})`); g.addColorStop(0.62, `rgba(220,130,60,${0.24 * fa})`); g.addColorStop(1, 'rgba(120,60,20,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, rx, 0, TAU); ctx.fill();
+    for (let k = 0; k < 4; k++) { const ph = (simTime * 0.2 + k / 4) % 1; const rad = rx * (0.26 + 0.86 * ph); ctx.beginPath(); ctx.arc(0, 0, rad, 0, TAU); ctx.strokeStyle = `rgba(255,215,140,${(1 - ph) * 0.32 * fa})`; ctx.lineWidth = 2.2 * SC; ctx.stroke(); }
+    ctx.restore();
+    for (const s of floorSparkles) { const x = CX + s.x * rx, y = floorY + s.y * ry; drawDot(x, y, s.c, s.s * SC, fa * (0.3 + 0.7 * Math.pow(Math.abs(Math.sin(simTime * s.sp + s.ph)), 1.5))); }
+    /* —— 天灯（含水面倒影） —— */
+    for (const L of lanterns) drawLantern(L, simTime, floorY, true);
+    ctx.restore();
+    /* —— 中央题字 —— */
+    const ta = smooth((t - 0.25) / 0.8);
+    if (ta > 0) {
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      const ty = H * 0.415;
+      ctx.save(); ctx.translate(CX, ty); ctx.scale(4.6, 1); blob(0, 0, 76 * SC, '#ff7038', (0.5 + 0.08 * Math.sin(simTime * 2.2)) * ta); ctx.restore();
+      blob(CX, ty, 130 * SC, C.gold, 0.22 * ta);
+      goldText('三阳开泰 · 岁岁安康', CX, ty, 48 * SC, { alpha: ta * (0.9 + 0.1 * Math.sin(simTime * 1.8)), weight: 900, spacing: 4 * SC, blur: 0.5 });
+      goldText('丁未羊年 · 灯火可亲 · 万家团圆', CX, ty + 46 * SC, 17 * SC, { alpha: smooth((t - 0.6) / 0.8) * 0.9, weight: 600, spacing: 6 * SC, dim: true, blur: 0.45 });
+      ctx.restore();
+    }
+  }
+};
+
+/* =========================================================================
+   章节控制器
+   ========================================================================= */
+const CHS = [
+  { chip: '星轨罗盘', badge: '第一章 · 星轨罗盘迈向 2027', ch: CH1 },
+  { chip: '祥云瑞羊', badge: '第二章 · 羊踏七彩祥云步步登顶', ch: CH2 },
+  { chip: '万福星河', badge: '第三章 · 万千吉言祝福殿堂', ch: CH3 },
+  { chip: '鎏金主题字', badge: '第四章 · 鎏金盛世新年大吉', ch: CH4 },
+  { chip: '华彩烟花', badge: '第五章 · 璀璨华彩烟花盛典', ch: CH5 },
+  { chip: '璀璨天灯', badge: '第六章 · 万千星河天灯盛景', ch: CH6 }
+];
+const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI'];
+let idx = 0, chapterTime = 0, simTime = 0, lastNow = 0, paused = false, cine = true, dbgSpeed = 1;
+
+/* 相机（拖拽环视 + 电影运镜） */
+let camX = 0, camY = 0, camTX = 0, camTY = 0;
+
+/* 用户定制状态 */
+const DEFAULTS = { title: '新年大吉', subtitle: '丙午辞岁 · 丁未迎春 · 万象更新', sign: '', words: null, photo: null };
+const state = { custom: { ...DEFAULTS }, photoImg: null };
+const LS_KEY = 'sheep2027_custom_v1';
+
+/* 生成顶部导航 */
+const navEl = $('#chapters'), badgeEl = $('#badge');
+let chipEls = [], pgEls = [];
+CHS.forEach((c, i) => {
+  const b = document.createElement('button'); b.className = 'chip' + (i === 0 ? ' active' : '');
+  b.innerHTML = `<span class="num">${ROMAN[i]} ·</span>${c.chip}<i class="pg"></i>`;
+  b.addEventListener('click', () => { setChapter(i); });
+  navEl.appendChild(b); chipEls.push(b); pgEls.push(b.querySelector('.pg'));
+});
+function updateUI() {
+  chipEls.forEach((el, i) => el.classList.toggle('active', i === idx));
+  badgeEl.textContent = CHS[idx].badge;
+}
+function setChapter(i) {
+  idx = ((i % CHS.length) + CHS.length) % CHS.length;
+  chapterTime = 0;
+  camTX = 0; camTY = 0;
+  const c = CHS[idx].ch; if (c.reset) c.reset();
+  if (idx !== 5) { /* 离开天灯幕时保留手动天灯 */ for (let k = lanterns.length - 1; k >= 0; k--) if (!lanterns[k].manual) lanterns.splice(k, 1); }
+  if (idx !== 4) { /* 离开烟花幕 清空残留烟火 */ }
+  updateUI();
+}
+
+/* ---------------------------- 音频引擎（原生 WebAudio 合成仙乐） ---------------------------- */
+const AudioEngine = (() => {
+  let ac = null, master = null, delay = null, fb = null, wet = null, noiseBuf = null, timer = null, nextT = 0, step = 0, on = false;
+  const SCALE = [293.66, 329.63, 369.99, 440.0, 493.88, 587.33, 739.99, 880.0];  // D 大调五声：宫商角徵羽
+  const MELODY = [0, -1, 2, 4, 3, -1, 2, 1, 0, 2, 3, 4, 5, 4, 3, 2, 1, 3, 2, 4, -1, 3, 2, 0, 4, 5, 6, 5, 4, 3, 2, -1];
+  const EIGHTH = 0.43;
+  function ensure() {
+    if (ac) return true;
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return false;
+    try {
+      ac = new AC(); master = ac.createGain(); master.gain.value = 0.0001;
+      const comp = ac.createDynamicsCompressor(); comp.threshold.value = -18; comp.ratio.value = 4;
+      master.connect(comp); comp.connect(ac.destination);
+      delay = ac.createDelay(1.2); delay.delayTime.value = 0.46; fb = ac.createGain(); fb.gain.value = 0.34; wet = ac.createGain(); wet.gain.value = 0.34;
+      const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2300;
+      delay.connect(lp); lp.connect(fb); fb.connect(delay); lp.connect(wet); wet.connect(master);
+      noiseBuf = ac.createBuffer(1, Math.floor(ac.sampleRate * 1.2), ac.sampleRate);
+      const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    } catch (e) { return false; }
+    return true;
+  }
+  function pluck(freq, when, gain, dur, type) {
+    const o = ac.createOscillator(), g = ac.createGain(); o.type = type || 'triangle'; o.frequency.setValueAtTime(freq, when);
+    g.gain.setValueAtTime(0.0001, when); g.gain.exponentialRampToValueAtTime(gain, when + 0.014); g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+    o.connect(g); g.connect(master); g.connect(delay); o.start(when); o.stop(when + dur + 0.05);
+  }
+  function chime(freq, when, gain) {
+    const o = ac.createOscillator(), g = ac.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(freq, when);
+    const o2 = ac.createOscillator(), g2 = ac.createGain(); o2.type = 'sine'; o2.frequency.setValueAtTime(freq * 2.01, when);
+    g.gain.setValueAtTime(0.0001, when); g.gain.exponentialRampToValueAtTime(gain, when + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, when + 2.2);
+    g2.gain.setValueAtTime(0.0001, when); g2.gain.exponentialRampToValueAtTime(gain * 0.35, when + 0.02); g2.gain.exponentialRampToValueAtTime(0.0001, when + 1.2);
+    o.connect(g); g.connect(master); g.connect(delay); o2.connect(g2); g2.connect(master); g2.connect(delay);
+    o.start(when); o2.start(when); o.stop(when + 2.3); o2.stop(when + 1.3);
+  }
+  function pad(when, dur, root) {
+    const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 520;
+    const g = ac.createGain(); g.gain.setValueAtTime(0.0001, when); g.gain.linearRampToValueAtTime(0.05, when + dur * 0.35);
+    g.gain.linearRampToValueAtTime(0.0001, when + dur * 1.05); lp.connect(g); g.connect(master);
+    [root, root * 1.5, root * 2].forEach((f, i) => { const o = ac.createOscillator(); o.type = i === 2 ? 'sine' : 'triangle'; o.frequency.value = f; o.detune.value = (i - 1) * 4; o.connect(lp); o.start(when); o.stop(when + dur * 1.1 + 0.1); });
+  }
+  function schedule() {
+    if (!on || !ac) return;
+    while (nextT < ac.currentTime + 0.3) {
+      const m = MELODY[step % MELODY.length];
+      if (m >= 0) pluck(SCALE[m], nextT, m < 5 ? 0.16 : 0.12, 1.15, 'triangle');
+      if (step % 4 === 0) pluck(SCALE[(step / 4 | 0) % 2 === 0 ? 0 : 3] / 2, nextT, 0.09, 1.5, 'sine');
+      if (step % 8 === 0) { pad(nextT, EIGHTH * 8, (step / 8 | 0) % 4 === 0 ? 146.83 : 110.0); chime((step / 8 | 0) % 2 === 0 ? 1174.66 : 880.0, nextT + 0.02, 0.035); }
+      nextT += EIGHTH; step++;
+    }
+  }
+  function start() {
+    if (!ensure()) return false;
+    try { ac.resume(); } catch (e) {}
+    on = true; step = 0; nextT = ac.currentTime + 0.08;
+    master.gain.cancelScheduledValues(ac.currentTime); master.gain.setTargetAtTime(0.55, ac.currentTime, 0.5);
+    if (timer) clearInterval(timer); timer = setInterval(schedule, 100); schedule();
+    return true;
+  }
+  function stop() {
+    on = false; if (timer) { clearInterval(timer); timer = null; }
+    if (ac && master) master.gain.setTargetAtTime(0.0001, ac.currentTime, 0.22);
+  }
+  function boom(scale) {
+    if (!on || !ac || !noiseBuf) return;
+    try {
+      const t = ac.currentTime, s = noiseBuf.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+      s.buffer = noiseBuf; f.type = 'lowpass'; f.frequency.setValueAtTime(680, t); f.frequency.exponentialRampToValueAtTime(140, t + 0.7);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.32 * (scale || 1), t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.0);
+      s.connect(f); f.connect(g); g.connect(master); s.start(t); s.stop(t + 1.1);
+      const o = ac.createOscillator(), og = ac.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(82, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.4);
+      og.gain.setValueAtTime(0.0001, t); og.gain.exponentialRampToValueAtTime(0.2 * (scale || 1), t + 0.02); og.gain.exponentialRampToValueAtTime(0.0001, t + 0.55);
+      o.connect(og); og.connect(master); o.start(t); o.stop(t + 0.6);
+    } catch (e) {}
+  }
+  function ding() { if (on && ac) { try { chime(1568.0, ac.currentTime + 0.01, 0.06); } catch (e) {} } }
+  return { start, stop, boom, ding, get on() { return on; } };
+})();
+
+/* ---------------------------- 主循环渲染 ---------------------------- */
+let oxN = 0, oyN = 0, zoomV = 1, rotV = 0;
+
+function camTransform(depth) {
+  ctx.translate(CX + oxN * W * depth, CY + oyN * H * depth);
+  ctx.rotate(rotV * depth);
+  const z = 1 + (zoomV - 1) * depth; ctx.scale(z, z);
+  ctx.translate(-CX, -CY);
+}
+function render() {
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+  /* 镜头 */
+  oxN = camX + (cine ? Math.sin(simTime * 0.21) * 0.0075 : 0);
+  oyN = camY + (cine ? Math.sin(simTime * 0.17 + 1.3) * 0.0055 : 0);
+  zoomV = 1 + (cine ? Math.sin(simTime * 0.13) * 0.014 : 0);
+  rotV = cine ? Math.sin(simTime * 0.09) * 0.0035 : 0;
+
+  /* 1. 星云背景 */
+  ctx.save(); camTransform(0.45); ctx.drawImage(bgCv, -bgPad, -bgPad, W + bgPad * 2, H + bgPad * 2); ctx.restore();
+  /* 2. 罗盘环 */
+  ctx.save(); camTransform(0.85); drawRings(); ctx.restore();
+  /* 3. 星空 */
+  ctx.save(); camTransform(0.62); ctx.globalCompositeOperation = 'lighter';
+  for (const s of stars) drawDot(s.x * W, s.y * H, s.c, s.s * Math.max(0.8, SC) * 0.9, s.a * (0.55 + 0.45 * Math.sin(simTime * s.sp + s.ph)));
+  for (const b of bokeh) blob(b.x * W, b.y * H, b.r * Math.max(0.8, SC), b.c, b.a * (0.55 + 0.45 * Math.sin(simTime * b.sp + b.ph)));
+  ctx.restore();
+
+  /* 4. 章节主体 */
+  ctx.save(); camTransform(1.0); ctx.globalCompositeOperation = 'lighter';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const c = CHS[idx].ch; c.render(chapterTime, c.dur);
+  ctx.restore();
+
+  /* 5. 全局烟花 & 手动天灯 */
+  ctx.save(); camTransform(1.05); drawFireworks(); ctx.restore();
+  if (idx !== 5 && lanterns.length) {
+    ctx.save(); camTransform(1.0); ctx.globalCompositeOperation = 'lighter';
+    const fy = PORTRAIT ? H * 0.755 : H * 0.815; for (const L of lanterns) if (L.manual) drawLantern(L, simTime, fy, false);
+    ctx.restore();
+  }
+
+  /* 6. 转场淡入淡出 */
+  const dur = c.dur;
+  const aIn = 1 - smooth(chapterTime / 0.5), aOut = smooth((chapterTime - (dur - 0.5)) / 0.5);
+  const ov = Math.max(aIn, aOut) * 0.94;
+  if (ov > 0.004) { ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = `rgba(4,2,6,${ov})`; ctx.fillRect(0, 0, W, H); }
+}
+
+function frame(now) {
+  requestAnimationFrame(frame);
+  if (!lastNow) lastNow = now;
+  let dt = (now - lastNow) / 1000; lastNow = now; if (dt > 0.08) dt = 0.08; if (dt < 0) dt = 0;
+  /* 镜头缓动 */
+  const k = 1 - Math.exp(-dt * 6.5); camX += (camTX - camX) * k; camY += (camTY - camY) * k;
+  if (!dragging) { camTX *= Math.pow(0.55, dt); camTY *= Math.pow(0.55, dt); }
+  if (!paused) {
+    const dts = dt * dbgSpeed;
+    simTime += dts; chapterTime += dts;
+    const c = CHS[idx].ch; if (c.update) c.update(dts);
+    if (chapterTime >= c.dur) setChapter((idx + 1) % CHS.length);
+  }
+  /* 更新导航进度条 */
+  const pg = pgEls[idx]; if (pg) pg.style.width = (clamp(chapterTime / CHS[idx].ch.dur, 0, 1) * 72) + '%';
+  render();
+}
+
+/* ---------------------------- 交互：拖拽环视 / 单击 / 双击 ---------------------------- */
+let dragging = false, downX = 0, downY = 0, lastPX = 0, lastPY = 0, moved = 0, downT = 0, dragStartCamX = 0, dragStartCamY = 0;
+stage.addEventListener('pointerdown', e => {
+  dragging = true; moved = 0; downX = lastPX = e.clientX; downY = lastPY = e.clientY; downT = performance.now();
+  dragStartCamX = camTX; dragStartCamY = camTY;
+  stage.classList.add('dragging'); try { stage.setPointerCapture(e.pointerId); } catch (err) {}
+});
+stage.addEventListener('pointermove', e => {
+  if (!dragging) return;
+  const dx = e.clientX - lastPX, dy = e.clientY - lastPY; lastPX = e.clientX; lastPY = e.clientY;
+  moved += Math.abs(dx) + Math.abs(dy);
+  camTX = clamp(dragStartCamX - dx / W * 0.9, -0.075, 0.075);
+  camTY = clamp(dragStartCamY - dy / H * 0.9, -0.05, 0.05);
+});
+function endDrag(e) {
+  if (!dragging) return; dragging = false; stage.classList.remove('dragging');
+  const dt = performance.now() - downT;
+  if (moved < 9 && dt < 420) onTap(e.clientX, e.clientY);
+}
+stage.addEventListener('pointerup', endDrag);
+stage.addEventListener('pointercancel', () => { dragging = false; stage.classList.remove('dragging'); });
+stage.addEventListener('dblclick', e => {
+  /* 双击放天灯 */
+  const fx = clamp(e.clientX / W, 0.08, 0.92);
+  spawnLantern(fx - 0.06, rnd(0.82, 1.0), simTime, true);
+  spawnLantern(fx + 0.06, rnd(0.82, 1.0), simTime + 0.12, true);
+  spawnLantern(fx, rnd(0.95, 1.12), simTime + 0.26, true);
+  AudioEngine.ding(); showToast('天灯升空 · 福气临门');
+});
+function onTap(x, y) {
+  spawnFirework(clamp(x, 40, W - 40), clamp(y, 60, H - 70), { scheme: pick(['gold', 'rose', 'violet', 'ice', 'orange']), r: rnd(105, 155) });
+}
+
+/* ---------------------------- 控制栏按钮 ---------------------------- */
+const btnPause = $('#btnPause'), btnCine = $('#btnCine'), btnMusic = $('#btnMusic'), btnReplay = $('#btnReplay'), btnFull = $('#btnFull');
+function setPaused(p) {
+  paused = p;
+  $('#pauseLabel').textContent = paused ? '播放' : '暂停';
+  $('#icoPause').style.display = paused ? 'none' : '';
+  $('#icoPlay').style.display = paused ? '' : 'none';
+  btnPause.classList.toggle('on', paused);
+}
+btnPause.addEventListener('click', () => setPaused(!paused));
+btnCine.addEventListener('click', () => { cine = !cine; btnCine.classList.toggle('on', cine); showToast(cine ? '电影运镜 · 已开启' : '电影运镜 · 已关闭'); });
+btnReplay.addEventListener('click', () => { setChapter(0); setPaused(false); showToast('重播盛典'); });
+btnMusic.addEventListener('click', () => {
+  if (!AudioEngine.on) { const ok = AudioEngine.start(); if (ok) { btnMusic.classList.add('on'); $('#musicLabel').textContent = '关闭仙乐'; showToast('仙乐已起 · 丝竹悦耳'); } else showToast('当前浏览器不支持音频'); }
+  else { AudioEngine.stop(); btnMusic.classList.remove('on'); $('#musicLabel').textContent = '开启仙乐'; showToast('仙乐已停'); }
+});
+btnFull.addEventListener('click', () => {
+  const d = document, el = d.documentElement;
+  if (!d.fullscreenElement) { (el.requestFullscreen || el.webkitRequestFullscreen || (() => {})).call(el); }
+  else { (d.exitFullscreen || d.webkitExitFullscreen || (() => {})).call(d); }
+});
+window.addEventListener('keydown', e => {
+  if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
+  if (e.key === 'Escape') closeModal();
+  else if (e.key === ' ') { e.preventDefault(); setPaused(!paused); }
+  else if (e.key === 'ArrowRight') setChapter(idx + 1);
+  else if (e.key === 'ArrowLeft') setChapter(idx - 1);
+});
+
+/* ---------------------------- Toast ---------------------------- */
+let toastTimer = null;
+function showToast(msg) {
+  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 1700);
+}
+
+/* ---------------------------- 定制文字与照片 ---------------------------- */
+const modal = $('#modal'), inTitle = $('#inTitle'), inSub = $('#inSub'), inWords = $('#inWords'), inSign = $('#inSign'), inPhoto = $('#inPhoto'), photoPrev = $('#photoPrev');
+let pendingPhoto = null;
+function refreshPhotoPrev() {
+  if (pendingPhoto) { photoPrev.style.backgroundImage = `url(${pendingPhoto})`; photoPrev.textContent = ''; }
+  else { photoPrev.style.backgroundImage = ''; photoPrev.textContent = '无'; }
+}
+function openModal() {
+  inTitle.value = state.custom.title || ''; inSub.value = state.custom.subtitle || ''; inSign.value = state.custom.sign || '';
+  inWords.value = (state.custom.words && state.custom.words.length ? state.custom.words : L_WORDS.concat(R_WORDS)).join('\n');
+  pendingPhoto = state.custom.photo || null; refreshPhotoPrev(); inPhoto.value = '';
+  modal.classList.remove('hidden');
+}
+function closeModal() { modal.classList.add('hidden'); }
+$('#btnCustom').addEventListener('click', openModal);
+$('#btnCancel').addEventListener('click', closeModal);
+modal.addEventListener('click', e => { if (e.target === modal) closeModal(); });
+$('#btnPickPhoto').addEventListener('click', () => inPhoto.click());
+$('#btnClearPhoto').addEventListener('click', () => { pendingPhoto = null; inPhoto.value = ''; refreshPhotoPrev(); });
+inPhoto.addEventListener('change', () => {
+  const f = inPhoto.files && inPhoto.files[0]; if (!f) return;
+  if (!/^image\//.test(f.type)) { showToast('请选择图片文件'); return; }
+  const reader = new FileReader();
+  reader.onload = () => { pendingPhoto = String(reader.result); refreshPhotoPrev(); };
+  reader.readAsDataURL(f);
+});
+$('#btnResetCustom').addEventListener('click', () => {
+  inTitle.value = DEFAULTS.title; inSub.value = DEFAULTS.subtitle; inSign.value = '';
+  inWords.value = L_WORDS.concat(R_WORDS).join('\n'); pendingPhoto = null; inPhoto.value = ''; refreshPhotoPrev();
+});
+$('#btnSave').addEventListener('click', () => {
+  const dflt = L_WORDS.concat(R_WORDS);
+  let words = inWords.value.split(/[\n]+/).map(s => s.trim()).filter(Boolean).slice(0, 12);
+  if (words.join('|') === dflt.join('|')) words = null;
+  state.custom = { title: (inTitle.value.trim() || DEFAULTS.title).slice(0, 8), subtitle: (inSub.value.trim() || DEFAULTS.subtitle).slice(0, 28), sign: inSign.value.trim().slice(0, 20), words, photo: pendingPhoto };
+  buildCh3Words(words);
+  ensureTitleCanvas();
+  if (pendingPhoto) { const img = new Image(); img.onload = () => { state.photoImg = img; }; img.src = pendingPhoto; } else state.photoImg = null;
+  try { localStorage.setItem(LS_KEY, JSON.stringify(state.custom)); } catch (e) {}
+  closeModal(); setChapter(3); setPaused(false);
+  showToast('专属祝福已生效 · 正在预览第四章');
+});
+function loadSaved() {
+  try {
+    const raw = localStorage.getItem(LS_KEY); if (!raw) return;
+    const o = JSON.parse(raw);
+    state.custom = { title: o.title || DEFAULTS.title, subtitle: o.subtitle || DEFAULTS.subtitle, sign: o.sign || '', words: Array.isArray(o.words) && o.words.length ? o.words.slice(0, 12) : null, photo: o.photo || null };
+    buildCh3Words(state.custom.words);
+    if (state.custom.photo) { const img = new Image(); img.onload = () => { state.photoImg = img; ensureTitleCanvas(); }; img.src = state.custom.photo; }
+  } catch (e) {}
+}
+
+/* ---------------------------- 初始化 / 自适应 ---------------------------- */
+function resize() {
+  const w = window.innerWidth, h = window.innerHeight;
+  DPR = Math.min(window.devicePixelRatio || 1, w < 800 ? 1.6 : 2);
+  W = w; H = h; stage.width = Math.round(w * DPR); stage.height = Math.round(h * DPR);
+  stage.style.width = w + 'px'; stage.style.height = h + 'px';
+  computeLayout(); buildBg(); buildStars(); buildFloorSparkles(); ensureTitleCanvas();
+  if (CHS[idx].ch.reset) { /* 保持当前进度重排粒子尺寸 */ }
+  trail.length = 0;
+}
+let rsT = null;
+window.addEventListener('resize', () => { clearTimeout(rsT); rsT = setTimeout(resize, 120); });
+
+/* 初始化 */
+loadSaved();
+resize();
+ensureTitleCanvas();
+CH1.reset(); CH2.reset(); CH5.reset(); CH6.reset();
+updateUI();
+requestAnimationFrame(frame);
+
+/* 调试钩子（供自动化检查） */
+window.__sheep = { go: i => setChapter(i), state, get idx() { return idx; }, get t() { return chapterTime; }, get paused() { return paused; }, speed: k => { dbgSpeed = k; } };
+})();
+</script>
+</body>
+</html>
